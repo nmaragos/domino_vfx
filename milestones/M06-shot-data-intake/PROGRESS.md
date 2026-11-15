@@ -14,3 +14,5 @@ See the [README walkthrough](../../README.md#pick-a-shot-from-a-csv) for owner r
 During owner review, selecting `shot_020` with the original **Load sample** folder produced two missing frames. Added the second shot to that default delivery. Both imported shots now pass using the same folder, and the browser API regression checks that exact sequence.
 
 Added **Load run inputs** to restore the inputs from a saved result. In Chrome, reopened a failed imported-shot run after importing a revised CSV, restored the original list and range, selected the correct folder, and saved a passing run with the same contract. Also restored a requirements-file run. All 48 tests passed.
+
+Added expected frame counts and example unavailable paths to **Preview checks**. In Chrome, selecting the nested `images` folder changed the preview from three found frames to zero. Returning to the delivery root restored the count to three. The preview refreshed with each folder selection and created no saved run. The HTTP regression covers zero, partial, and complete frame presence. All 49 tests passed.

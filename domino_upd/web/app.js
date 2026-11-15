@@ -351,6 +351,23 @@ function expectedChecks(contract, shotSource) {
   return description;
 }
 
+function framePresence(presence) {
+  const { expected, found, examples } = presence;
+  const section = element("div", "frame-presence");
+  section.append(element("p", "frame-presence-summary", `${found} of ${expected} expected frame files found`));
+  if (found === expected) return section;
+
+  section.classList.add("frame-presence-incomplete");
+  section.append(element("p", "", "Check the delivery folder and these expected paths."));
+  const paths = element("ul", "frame-presence-paths");
+  for (const example of examples) {
+    const label = example.code === "missing" ? "Missing" : "Unavailable";
+    paths.append(element("li", "", `${label} · ${example.path}`));
+  }
+  section.append(paths);
+  return section;
+}
+
 async function previewRequirements() {
   if (running || !deliveryDetailsReady()) return;
   clearPreview();
@@ -359,9 +376,13 @@ async function previewRequirements() {
   updateSetup();
   feedback(previewFeedback, "Preparing the expected checks…");
   try {
-    const { contract, shot_source } = await post("/api/requirements/preview", deliveryDetails());
+    const inputs = deliveryDetails();
+    if (deliveryPath !== null) inputs.delivery_path = deliveryPath;
+    const { contract, shot_source, frame_presence } = await post("/api/requirements/preview", inputs);
     if (token !== previewRequest) return;
-    byId("preview-content").append(expectedChecks(contract, shot_source));
+    const content = byId("preview-content");
+    if (frame_presence) content.append(framePresence(frame_presence));
+    content.append(expectedChecks(contract, shot_source));
     previewPanel.hidden = false;
     previewed = true;
     feedback(previewFeedback, deliveryPath === null ? "Choose a delivery folder to run validation." : "");
@@ -552,15 +573,17 @@ byId("picker-close").addEventListener("click", () => picker.close());
 picker.addEventListener("close", () => { browseRequest += 1; });
 pickerUp.addEventListener("click", () => browse(folderOf(currentFolder ?? pickerPath.textContent), true));
 pickerSelect.addEventListener("click", () => {
+  let refreshPreview = false;
   if (pickerMode === "file") {
     requirementsPath = selectedFile;
   } else {
+    refreshPreview = setupMode === "delivery" && currentFolder !== deliveryPath && (previewed || previewing);
     deliveryPath = currentFolder;
-    if (previewed) feedback(previewFeedback);
   }
   picker.close();
   feedback(setupFeedback);
   updateSetup();
+  if (refreshPreview) previewRequirements();
 });
 
 function statusPill(status) {

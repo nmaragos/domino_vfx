@@ -142,12 +142,14 @@ class LocalHandler(BaseHTTPRequestHandler):
             self.reply_json(HTTPStatus.CREATED, workspace.create_profile(self.read_json()))
         elif self.path == "/api/requirements/preview":
             body = self.read_json()
-            if body.keys() not in (SHOT_FIELDS, IMPORTED_SHOT_FIELDS):
+            if body.keys() - {"delivery_path"} not in (SHOT_FIELDS, IMPORTED_SHOT_FIELDS):
                 raise ValueError("Choose a show profile and enter the shot and frame range.")
-            _, contract, _, source = workspace.prepare_requirements(body)
-            response = {"contract": contract}
+            _, requirements, contract, source = workspace.prepare_requirements(body)
+            response = {"contract": requirements}
             if source is not None:
                 response["shot_source"] = source
+            if "delivery_path" in body:
+                response["frame_presence"] = workspace.preview_frames(contract, body["delivery_path"])
             self.reply_json(HTTPStatus.OK, response)
         elif self.path == "/api/runs":
             body = self.read_json()

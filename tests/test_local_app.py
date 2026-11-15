@@ -212,6 +212,41 @@ class LocalBrowserAppTests(unittest.TestCase):
             self.assertEqual(self.request(server, "POST", "/api/requirements/preview", forged)[0], 400)
             self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
 
+    def test_preview_counts_expected_frames_in_the_selected_delivery_folder(self):
+        shutil.copytree(FIXTURES / "exr/delivery", self.root / "sample")
+        with self.server() as server:
+            content = (FIXTURES / "shots.csv").read_bytes()
+            _, shot_list, _ = self.request(server, "POST", "/api/shot-lists?filename=shots.csv", content)
+            inputs = {"profile_id": "sample-exr", "shot_list_id": shot_list["id"], "shot": "shot_020"}
+            route = "/api/requirements/preview"
+
+            status, response, _ = self.request(server, "POST", route, inputs)
+            self.assertEqual(status, 200)
+            self.assertNotIn("frame_presence", response)
+
+            status, response, _ = self.request(server, "POST", route, {**inputs, "delivery_path": "sample/images"})
+            self.assertEqual(status, 200)
+            self.assertEqual(response["frame_presence"], {
+                "expected": 2,
+                "found": 0,
+                "examples": [
+                    {"path": "images/shot_020.1010.exr", "code": "missing"},
+                    {"path": "images/shot_020.1011.exr", "code": "missing"},
+                ],
+            })
+            status, response, _ = self.request(server, "POST", route, {**inputs, "delivery_path": "sample"})
+            self.assertEqual(status, 200)
+            self.assertEqual(response["frame_presence"], {"expected": 2, "found": 2, "examples": []})
+
+            (self.root / "sample/images/shot_020.1011.exr").unlink()
+            status, response, _ = self.request(server, "POST", route, {**inputs, "delivery_path": "sample"})
+            self.assertEqual(status, 200)
+            self.assertEqual(response["frame_presence"], {
+                "expected": 2, "found": 1,
+                "examples": [{"path": "images/shot_020.1011.exr", "code": "missing"}],
+            })
+            self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
+
     @unittest.skipUnless(OPENEXR_INSTALLED, "install requirements-exr.txt")
     def test_imported_shot_source_survives_an_updated_list_and_restart(self):
         shutil.copytree(FIXTURES / "exr/delivery", self.root / "sample-delivery")

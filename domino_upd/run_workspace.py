@@ -178,6 +178,22 @@ class RunWorkspace:
         )
         return profile, requirements, contract, source
 
+    def preview_frames(self, contract: DeliveryContract, delivery_path: object) -> dict:
+        root = self.select(delivery_path, directory=True)
+        expected = 0
+        found = 0
+        examples = []
+        for sequence in contract.sequences:
+            for frame in range(sequence.first_frame, sequence.last_frame + 1):
+                expected += 1
+                path = sequence.frame_path(frame)
+                code = check_path(root, path)
+                if code is None:
+                    found += 1
+                elif len(examples) < 3:
+                    examples.append({"path": path, "code": code})
+        return {"expected": expected, "found": found, "examples": examples}
+
     def run_generated(self, inputs: dict) -> dict:
         profile, requirements, contract, source = self.prepare_requirements(inputs)
         delivery_root = self.select(inputs["delivery_path"], directory=True)
