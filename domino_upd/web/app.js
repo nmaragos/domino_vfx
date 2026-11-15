@@ -2,11 +2,24 @@
 
 const byId = (id) => document.getElementById(id);
 const setupForm = byId("setup-form");
+const setupModes = byId("setup-modes");
+const deliveryFields = byId("delivery-fields");
 const sampleButton = byId("load-sample");
 const requirementsButton = byId("choose-requirements");
 const deliveryButton = byId("choose-delivery");
 const runButton = byId("run");
 const setupFeedback = byId("setup-feedback");
+const showProfile = byId("show-profile");
+const profileDialog = byId("profile-dialog");
+const profileForm = byId("profile-form");
+const profileFeedback = byId("profile-feedback");
+const saveProfile = byId("save-profile");
+const shotInput = byId("shot");
+const firstFrame = byId("first-frame");
+const lastFrame = byId("last-frame");
+const previewButton = byId("preview-requirements");
+const previewPanel = byId("requirements-preview");
+const previewFeedback = byId("preview-feedback");
 const historyList = byId("history-list");
 const historyState = byId("history-state");
 const reportTitle = byId("report-title");
@@ -41,6 +54,13 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 
 let requirementsPath = null;
 let deliveryPath = null;
+let setupMode = "delivery";
+let previewRequest = 0;
+let previewing = false;
+let previewed = false;
+let loadingProfiles = true;
+let savingProfile = false;
+const profiles = new Map();
 let running = false;
 let displayedRun = null;
 let reportRequest = 0;
@@ -81,6 +101,14 @@ async function request(url, options) {
   return data;
 }
 
+function post(url, payload) {
+  return request(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 function displayPath(path) {
   return path === "" || path === "." ? "Workspace root" : path;
 }
@@ -97,12 +125,112 @@ function showPath(id, path, placeholder) {
 }
 
 function updateSetup() {
+  const generated = setupMode === "delivery";
+  deliveryFields.hidden = !generated;
+  deliveryFields.disabled = !generated || running;
+  setupModes.disabled = running;
+  byId("requirements-fields").hidden = generated;
+  byId("preview-controls").hidden = !generated;
   showPath("requirements-path", requirementsPath, "Choose a JSON file");
   showPath("delivery-path", deliveryPath, "Choose a folder");
-  runButton.disabled = running || requirementsPath === null || deliveryPath === null;
+  const ready = generated ? previewed : requirementsPath !== null;
+  runButton.disabled = running || !ready || deliveryPath === null;
   runButton.textContent = running ? "Validating…" : "Run validation";
-  for (const button of [sampleButton, requirementsButton, deliveryButton]) {
-    button.disabled = running;
+  previewButton.disabled = running || previewing || !deliveryDetailsReady();
+  previewButton.textContent = previewing ? "Loading checks…" : "Preview checks";
+  sampleButton.disabled = running || (generated && loadingProfiles);
+  requirementsButton.disabled = running;
+  deliveryButton.disabled = running;
+}
+
+function deliveryDetailsReady() {
+  return Boolean(showProfile.value && shotInput.value.trim() && firstFrame.value && lastFrame.value
+    && firstFrame.validity.valid && lastFrame.validity.valid);
+}
+
+function deliveryDetails() {
+  return {
+    profile_id: showProfile.value,
+    shot: shotInput.value.trim(),
+    first_frame: firstFrame.valueAsNumber,
+    last_frame: lastFrame.valueAsNumber,
+  };
+}
+
+function renderProfiles(selected = showProfile.value) {
+  const options = [...profiles.values()].map((profile) => {
+    const option = element("option", "", profile.name);
+    option.value = profile.id;
+    return option;
+  });
+  const placeholder = element("option", "", "Choose a show profile");
+  placeholder.value = "";
+  showProfile.replaceChildren(placeholder, ...options);
+  showProfile.value = profiles.has(selected) ? selected : "";
+}
+
+async function loadProfiles() {
+  const status = byId("profiles-feedback");
+  try {
+    const listing = await request("/api/profiles");
+    for (const profile of listing.profiles) profiles.set(profile.id, profile);
+    feedback(status);
+  } catch (error) {
+    feedback(status, error.message, true);
+  } finally {
+    loadingProfiles = false;
+    renderProfiles();
+    updateSetup();
+  }
+}
+
+function clearPreview() {
+  previewRequest += 1;
+  previewing = false;
+  previewed = false;
+  previewPanel.hidden = true;
+  byId("preview-content").replaceChildren();
+  feedback(previewFeedback);
+}
+
+function expectedChecks(contract) {
+  const sequence = contract.sequences[0];
+  const count = sequence.last_frame - sequence.first_frame + 1;
+  const description = element("dl", "check-list");
+  for (const [label, value] of [
+    ["EXR files", sequence.pattern],
+    ["Frames", `${sequence.first_frame}–${sequence.last_frame} (${count} ${count === 1 ? "frame" : "frames"})`],
+    ["Frame padding", `${sequence.padding} digits`],
+    ["Dimensions", `${sequence.width} × ${sequence.height} px`],
+    ["Channels", sequence.channels.join(", ")],
+    ["Color ID", sequence.color_interop_id],
+  ]) {
+    description.append(element("dt", "", label), element("dd", "", value));
+  }
+  return description;
+}
+
+async function previewRequirements() {
+  if (running || !deliveryDetailsReady()) return;
+  clearPreview();
+  const token = previewRequest;
+  previewing = true;
+  updateSetup();
+  feedback(previewFeedback, "Preparing the expected checks…");
+  try {
+    const { contract } = await post("/api/requirements/preview", deliveryDetails());
+    if (token !== previewRequest) return;
+    byId("preview-content").append(expectedChecks(contract));
+    previewPanel.hidden = false;
+    previewed = true;
+    feedback(previewFeedback, deliveryPath === null ? "Choose a delivery folder to run validation." : "");
+  } catch (error) {
+    if (token === previewRequest) feedback(previewFeedback, error.message, true);
+  } finally {
+    if (token === previewRequest) {
+      previewing = false;
+      updateSetup();
+    }
   }
 }
 
@@ -178,11 +306,84 @@ function openPicker(mode) {
 }
 
 sampleButton.addEventListener("click", () => {
-  requirementsPath = "fixtures/exr/contract.json";
   deliveryPath = "fixtures/exr/delivery";
+  if (setupMode === "file") {
+    requirementsPath = "fixtures/exr/contract.json";
+    feedback(setupFeedback, "Sample ready to validate.");
+  } else {
+    if (!profiles.has("sample-exr")) {
+      feedback(setupFeedback, "Could not load the sample show profile.", true);
+      updateSetup();
+      return;
+    }
+    showProfile.value = "sample-exr";
+    shotInput.value = "shot";
+    firstFrame.value = "1001";
+    lastFrame.value = "1003";
+    feedback(setupFeedback);
+    previewRequirements();
+  }
   updateSetup();
-  feedback(setupFeedback, "Sample ready to validate.");
 });
+
+setupModes.addEventListener("change", (event) => {
+  setupMode = event.target.value;
+  clearPreview();
+  feedback(setupFeedback);
+  updateSetup();
+});
+deliveryFields.addEventListener("input", () => {
+  clearPreview();
+  feedback(setupFeedback);
+  updateSetup();
+});
+previewButton.addEventListener("click", previewRequirements);
+
+byId("new-profile").addEventListener("click", () => {
+  profileForm.reset();
+  feedback(profileFeedback);
+  profileDialog.showModal();
+});
+const profileClose = byId("profile-close");
+profileClose.addEventListener("click", () => profileDialog.close());
+profileDialog.addEventListener("cancel", (event) => {
+  if (savingProfile) event.preventDefault();
+});
+profileForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (savingProfile) return;
+  const fields = new FormData(profileForm);
+  const payload = {
+    name: fields.get("name").trim(),
+    width: Number(fields.get("width")),
+    height: Number(fields.get("height")),
+    channels: fields.get("channels").split(",").map((channel) => channel.trim()),
+    color_interop_id: fields.get("color_interop_id").trim(),
+    pattern: fields.get("pattern").trim(),
+    padding: Number(fields.get("padding")),
+  };
+  savingProfile = true;
+  saveProfile.disabled = true;
+  profileClose.disabled = true;
+  feedback(profileFeedback, "Saving profile…");
+  try {
+    const profile = await post("/api/profiles", payload);
+    profiles.set(profile.id, profile);
+    renderProfiles(profile.id);
+    clearPreview();
+    updateSetup();
+    profileDialog.close();
+    showProfile.focus();
+    feedback(setupFeedback, "Show profile saved and selected.");
+  } catch (error) {
+    feedback(profileFeedback, error.message, true);
+  } finally {
+    saveProfile.disabled = false;
+    profileClose.disabled = false;
+    savingProfile = false;
+  }
+});
+
 requirementsButton.addEventListener("click", () => openPicker("file"));
 deliveryButton.addEventListener("click", () => openPicker("folder"));
 byId("picker-close").addEventListener("click", () => picker.close());
@@ -193,6 +394,7 @@ pickerSelect.addEventListener("click", () => {
     requirementsPath = selectedFile;
   } else {
     deliveryPath = currentFolder;
+    if (previewed) feedback(previewFeedback);
   }
   picker.close();
   feedback(setupFeedback);
@@ -227,7 +429,8 @@ async function refreshSavedRuns() {
       button.type = "button";
       button.dataset.runId = run.id;
       const label = element("span");
-      label.append(element("span", "history-name", run.contract_id), timestamp(run.created_at, "history-time"));
+      const name = run.profile_name ? `${run.shot} · ${run.profile_name}` : run.contract_id;
+      label.append(element("span", "history-name", name), timestamp(run.created_at, "history-time"));
       button.append(label, statusPill(run.status));
       button.addEventListener("click", () => openSavedRun(run.id));
       const item = element("li");
@@ -258,17 +461,14 @@ async function openSavedRun(id) {
 
 setupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (running || requirementsPath === null || deliveryPath === null) return;
+  if (runButton.disabled) return;
+  const requirements = setupMode === "delivery" ? deliveryDetails() : { contract_path: requirementsPath };
   running = true;
   const token = ++reportRequest;
   updateSetup();
   feedback(setupFeedback, "Checking the delivery…");
   try {
-    const record = await request("/api/runs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contract_path: requirementsPath, delivery_path: deliveryPath }),
-    });
+    const record = await post("/api/runs", { ...requirements, delivery_path: deliveryPath });
     feedback(setupFeedback, "Validation saved.");
     if (token === reportRequest) showReport(record);
     await refreshSavedRuns();
@@ -283,18 +483,33 @@ setupForm.addEventListener("submit", async (event) => {
 function reportOverview(record) {
   const overview = element("div", "report-overview");
   const title = element("div", "report-overview-top");
-  title.append(element("p", "contract-name", record.report.contract_id), statusPill(record.report.status));
+  const name = record.contract ? `${record.shot} · ${record.profile_name}` : record.report.contract_id;
+  title.append(element("p", "contract-name", name), statusPill(record.report.status));
   const date = timestamp(record.created_at, "report-date");
   const paths = element("dl", "report-paths");
-  for (const [label, path] of [
-    ["Requirements", record.contract_path],
-    ["Delivery", record.delivery_path],
-  ]) {
+  const locations = [["Delivery", displayPath(record.delivery_path)]];
+  if (!record.contract) locations.unshift(["Requirements", displayPath(record.contract_path)]);
+  for (const [label, location] of locations) {
     const row = element("div");
-    row.append(element("dt", "", label), element("dd", "", displayPath(path)));
+    row.append(element("dt", "", label), element("dd", "", location));
     paths.append(row);
   }
   overview.append(title, date, paths);
+  if (record.contract) {
+    const requirements = element("details", "saved-requirements");
+    const download = element("a", "button button-secondary", "Download requirements JSON");
+    download.href = `/api/runs/${encodeURIComponent(record.id)}/contract`;
+    const json = element("pre", "saved-requirements-json", JSON.stringify(record.contract, null, 2));
+    json.tabIndex = 0;
+    json.setAttribute("aria-label", "Saved requirements JSON");
+    requirements.append(
+      element("summary", "", "View saved requirements"),
+      expectedChecks(record.contract),
+      json,
+      download,
+    );
+    overview.append(requirements);
+  }
   return overview;
 }
 
@@ -438,4 +653,6 @@ function showReport(record) {
   feedback(reportFeedback, `${record.report.contract_id} · ${statusNames[record.report.status]}`);
 }
 
+updateSetup();
+loadProfiles();
 refreshSavedRuns();

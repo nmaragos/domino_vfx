@@ -16,6 +16,8 @@ The [BagIt handoff adapter](../specifications/bagit-handoff-0.1.md) validates pa
 
 The [OpenAssetIO handoff adapter](../specifications/openassetio-handoff-0.1.md) obtains a concrete entity reference and a local delivery root from a synthetic manager in one resolution call. It keeps the lookup evidence alongside the same delivery report, including the digest of the bytes the delivery validator checked.
 
-The [local browser app](../specifications/local-browser-app.md) calls the same validator after an operator selects a workspace requirements file and delivery directory. The UI reads and displays saved evidence through the local service. History stays in the chosen workspace, and the validation code stays callable without the application.
+The [local browser app](../specifications/local-browser-app.md) calls the same validator for a selected delivery directory and either a requirements file or generated requirements. The UI reads and displays saved evidence through the local service. History stays in the chosen workspace, and the validation code stays callable without the application.
+
+For [generated requirements](../specifications/show-profile-requirements.md), the operator chooses a local show profile and supplies the shot and frame range. Preview and validation use the same contract generator. The generated 0.2 contract is stored with the run, and the validator uses its existing contract model.
 
 The [0.2 specification](../specifications/delivery-conformance-0.2.md) defines the EXR profile, dependency links, and report. Version [0.1](../specifications/delivery-conformance-0.1.md) remains available for checksum-only contracts. Nuke and Houdini integrations can later invoke the same checks through adapters. The [research](../research/standards-matrix.md) and [interoperability gaps](../research/interoperability-gaps.md) identify candidate boundaries for those adapters.

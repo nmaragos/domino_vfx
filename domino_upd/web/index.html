@@ -30,7 +30,45 @@
               <button class="button button-text" id="load-sample" type="button">Load sample</button>
             </div>
             <form id="setup-form">
-              <div class="input-group">
+              <fieldset class="setup-modes" id="setup-modes">
+                <legend class="visually-hidden">Requirements source</legend>
+                <label>
+                  <input class="visually-hidden" type="radio" name="setup-mode" value="delivery" checked>
+                  <span>New delivery</span>
+                </label>
+                <label>
+                  <input class="visually-hidden" type="radio" name="setup-mode" value="file">
+                  <span>Requirements file</span>
+                </label>
+              </fieldset>
+              <fieldset class="delivery-fields" id="delivery-fields">
+                <legend class="visually-hidden">Delivery details</legend>
+                <div class="input-group">
+                  <div class="field-heading">
+                    <label class="input-label" for="show-profile">Show profile</label>
+                    <button class="button button-text" id="new-profile" type="button">New profile</button>
+                  </div>
+                  <select id="show-profile" required>
+                    <option value="">Loading profiles…</option>
+                  </select>
+                  <p class="feedback" id="profiles-feedback" role="status"></p>
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="shot">Shot</label>
+                  <input id="shot" required>
+                </div>
+                <div class="field-pair">
+                  <div class="input-group">
+                    <label class="input-label" for="first-frame">First frame</label>
+                    <input id="first-frame" type="number" min="0" step="1" required>
+                  </div>
+                  <div class="input-group">
+                    <label class="input-label" for="last-frame">Last frame</label>
+                    <input id="last-frame" type="number" min="0" step="1" required>
+                  </div>
+                </div>
+              </fieldset>
+              <div class="input-group" id="requirements-fields" hidden>
                 <div class="input-label">Requirements file</div>
                 <div class="input-row">
                   <span class="selected-path muted" id="requirements-path">Choose a JSON file</span>
@@ -45,6 +83,14 @@
                 </div>
               </div>
               <p class="feedback" id="setup-feedback" role="status"></p>
+              <div class="preview-controls" id="preview-controls">
+                <button class="button button-secondary" id="preview-requirements" type="button" disabled>Preview checks</button>
+                <p class="feedback" id="preview-feedback" role="status"></p>
+                <section class="requirements-preview" id="requirements-preview" aria-labelledby="preview-title" hidden>
+                  <h3 id="preview-title">Expected checks</h3>
+                  <div id="preview-content"></div>
+                </section>
+              </div>
               <button class="button button-primary run-button" id="run" type="submit" disabled>Run validation</button>
             </form>
           </section>
@@ -88,6 +134,53 @@
       <div class="picker-footer">
         <button class="button button-primary" id="picker-select" type="button" disabled></button>
       </div>
+    </dialog>
+    <dialog id="profile-dialog" aria-labelledby="profile-dialog-title">
+      <div class="picker-header">
+        <h2 id="profile-dialog-title">New show profile</h2>
+        <button class="button button-text" id="profile-close" type="button">Cancel</button>
+      </div>
+      <form id="profile-form">
+        <div class="profile-fields">
+          <div class="input-group">
+            <label class="input-label" for="profile-name">Profile name</label>
+            <input id="profile-name" name="name" autofocus required>
+          </div>
+          <div class="field-pair">
+            <div class="input-group">
+              <label class="input-label" for="profile-width">Width (px)</label>
+              <input id="profile-width" name="width" type="number" min="1" step="1" required>
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="profile-height">Height (px)</label>
+              <input id="profile-height" name="height" type="number" min="1" step="1" required>
+            </div>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="profile-channels">Channels</label>
+            <input id="profile-channels" name="channels" placeholder="R, G, B" aria-describedby="channels-help" required>
+            <p class="field-help" id="channels-help">Separate channel names with commas.</p>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="profile-color">Color interoperability ID</label>
+            <input id="profile-color" name="color_interop_id" placeholder="lin_rec709_scene" required>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="profile-pattern">Filename pattern</label>
+            <input id="profile-pattern" name="pattern" value="images/{shot}.{frame}.exr" aria-describedby="pattern-help" required>
+            <p class="field-help" id="pattern-help">Use a path inside the delivery folder with <code>{shot}</code> and <code>{frame}</code> where the shot name and frame number go.</p>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="profile-padding">Frame padding</label>
+            <input id="profile-padding" name="padding" type="number" min="1" max="8" step="1" value="4" aria-describedby="padding-help" required>
+            <p class="field-help" id="padding-help">Four digits gives a filename ending in <code>.0001.exr</code> for frame 1.</p>
+          </div>
+          <p class="feedback" id="profile-feedback" role="status"></p>
+        </div>
+        <div class="picker-footer">
+          <button class="button button-primary" id="save-profile" type="submit">Save profile</button>
+        </div>
+      </form>
     </dialog>
   </body>
 </html>

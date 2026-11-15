@@ -17,9 +17,15 @@ uv pip install -r requirements-exr.txt
 uv run python -m domino_upd serve --workspace .
 ```
 
-Open [Domino UPD](http://127.0.0.1:8765) while the command is running. Choose **Load sample**, then **Run validation** to check the bundled EXR delivery. To check your own files, browse for a UPD requirements JSON file and its delivery folder inside the workspace. Use **Saved runs** to reopen a result or download its JSON evidence.
+Open [Domino UPD](http://127.0.0.1:8765) while the command is running. Choose **Load sample** to fill the sample shot and preview its checks, then choose **Run validation**. Open the result under **Saved runs** and expand **View saved requirements** to see the exact contract used.
+
+For your own deliveries, use **New profile** to save a show's EXR rules. On **New delivery**, select the profile, enter the shot and first and last frames, choose the delivery folder, and select **Preview checks** before running. If your team already has a UPD contract on disk, choose **Requirements file**.
 
 The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
+
+### Reuse the sample profile for a second shot
+
+After running the sample, keep **Sample EXR profile** and enter shot `shot_020`, first frame `1010`, and last frame `1011`. Browse to `fixtures/exr-second/delivery`, preview, and run. Both results should pass. Open each saved result to compare its requirements. These generated requirements cover frame coverage and EXR headers. The [show profiles specification](docs/specifications/show-profile-requirements.md) defines the fields and generated contract.
 
 ## Run the file-integrity demo
 

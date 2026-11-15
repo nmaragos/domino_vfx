@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .delivery import unique_object
 from .run_workspace import RunWorkspace
+from .show_requirements import SHOT_FIELDS
 
 
 ASSETS = {
@@ -16,7 +17,7 @@ ASSETS = {
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
-RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(/download)?")
+RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|contract))?")
 MAX_REQUEST_BYTES = 16_384
 
 
@@ -39,7 +40,7 @@ class LocalHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.check_request():
-            self.dispatch(self.create_run)
+            self.dispatch(self.post_resource)
 
     def check_request(self) -> bool:
         host = self.headers.get("Host")
@@ -83,30 +84,56 @@ class LocalHandler(BaseHTTPRequestHandler):
         if path == "/api/runs":
             self.reply_json(HTTPStatus.OK, {"runs": workspace.list_runs()})
             return
+        if path == "/api/profiles":
+            self.reply_json(HTTPStatus.OK, {"profiles": workspace.list_profiles()})
+            return
         match = RUN_PATH.fullmatch(path)
         if match:
-            run_id, download = match.groups()
+            run_id, export = match.groups()
             record = workspace.load(run_id)
-            if download:
+            if export == "download":
                 self.reply_json(HTTPStatus.OK, record["report"], filename=f"upd-{run_id}.json")
+            elif export == "contract":
+                if "contract" not in record:
+                    raise FileNotFoundError("This run does not have a generated contract.")
+                self.reply_json(HTTPStatus.OK, record["contract"], filename=f"requirements-{run_id}.json")
             else:
                 self.reply_json(HTTPStatus.OK, record)
             return
         raise FileNotFoundError("Page not found.")
 
-    def create_run(self):
-        if self.path != "/api/runs":
-            raise FileNotFoundError("Page not found.")
+    def read_json(self) -> dict:
         if self.headers.get_content_type() != "application/json":
             raise ValueError("Send validation inputs as JSON.")
         length = int(self.headers.get("Content-Length", "0"))
         if not 0 < length <= MAX_REQUEST_BYTES:
             raise ValueError("The validation request is empty or too large.")
         body = json.loads(self.rfile.read(length).decode("utf-8"), object_pairs_hook=unique_object)
-        if not isinstance(body, dict) or body.keys() != {"contract_path", "delivery_path"}:
-            raise ValueError("Choose a requirements file and a delivery folder.")
+        if not isinstance(body, dict):
+            raise ValueError("Enter valid inputs.")
+        return body
+
+    def post_resource(self):
         workspace = self.server.workspace
-        self.reply_json(HTTPStatus.CREATED, workspace.run(body["contract_path"], body["delivery_path"]))
+        if self.path == "/api/profiles":
+            self.reply_json(HTTPStatus.CREATED, workspace.create_profile(self.read_json()))
+        elif self.path == "/api/requirements/preview":
+            body = self.read_json()
+            if body.keys() != SHOT_FIELDS:
+                raise ValueError("Choose a show profile and enter the shot and frame range.")
+            _, contract, _ = workspace.prepare_requirements(body)
+            self.reply_json(HTTPStatus.OK, {"contract": contract})
+        elif self.path == "/api/runs":
+            body = self.read_json()
+            if body.keys() == {"contract_path", "delivery_path"}:
+                record = workspace.run(body["contract_path"], body["delivery_path"])
+            elif body.keys() == SHOT_FIELDS | {"delivery_path"}:
+                record = workspace.run_generated(body)
+            else:
+                raise ValueError("Choose requirements and a delivery folder.")
+            self.reply_json(HTTPStatus.CREATED, record)
+        else:
+            raise FileNotFoundError("Page not found.")
 
     def reply_json(self, status: HTTPStatus, payload: dict, *, filename: str | None = None):
         content = json.dumps(payload, indent=2).encode("utf-8")

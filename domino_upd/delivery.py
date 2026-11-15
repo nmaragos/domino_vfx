@@ -202,6 +202,10 @@ def read_sequences(entries: object, artifact_paths: set[str]) -> tuple[SequenceR
 
 def read_contract(path: Path) -> DeliveryContract:
     data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    return parse_contract(data)
+
+
+def parse_contract(data: object) -> DeliveryContract:
     if not isinstance(data, dict):
         raise ContractError("Expected a contract object")
     version = data.get("contract_version")

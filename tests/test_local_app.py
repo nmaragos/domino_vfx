@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from http.client import HTTPConnection
+from importlib.util import find_spec
 import json
 from pathlib import Path
 import shutil
@@ -11,10 +12,16 @@ from urllib.parse import urlencode
 
 from domino_upd.local_app import LocalHandler, LocalServer
 from domino_upd.run_workspace import RunWorkspace
+from domino_upd.show_requirements import SAMPLE_PROFILE
 
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 INPUTS = {"contract_path": "contract.json", "delivery_path": "delivery"}
+PROFILE_INPUTS = {
+    **{key: value for key, value in SAMPLE_PROFILE.items() if key != "id"},
+    "name": "Example show",
+}
+OPENEXR_INSTALLED = find_spec("OpenEXR") is not None
 
 
 class LocalBrowserAppTests(unittest.TestCase):
@@ -126,3 +133,61 @@ class LocalBrowserAppTests(unittest.TestCase):
             for path in ("/api/runs/contract.json/download", "/api/runs/" + "f" * 32):
                 with self.subTest(path=path):
                     self.assertEqual(self.request(server, "GET", path)[0], 404)
+
+    def test_preview_validates_shot_and_profile_fields_without_saving_a_run(self):
+        with self.server() as server:
+            preview_path = "/api/requirements/preview"
+            sample = {"profile_id": "sample-exr", "shot": "shot", "first_frame": 1001, "last_frame": 1003}
+            for changes in (
+                {"shot": "../elsewhere"},
+                {"first_frame": True},
+                {"last_frame": 1000},
+            ):
+                with self.subTest(changes=changes):
+                    self.assertEqual(self.request(server, "POST", preview_path, {**sample, **changes})[0], 400)
+            unknown_profile = {**sample, "profile_id": "f" * 32}
+            self.assertEqual(self.request(server, "POST", preview_path, unknown_profile)[0], 404)
+            bad_profile = {**PROFILE_INPUTS, "pattern": "../{shot}.{frame}.exr"}
+            self.assertEqual(self.request(server, "POST", "/api/profiles", bad_profile)[0], 400)
+            self.assertEqual(self.request(server, "GET", "/api/profiles")[1], {"profiles": [SAMPLE_PROFILE]})
+            self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
+
+    @unittest.skipUnless(OPENEXR_INSTALLED, "install requirements-exr.txt")
+    def test_reuses_saved_profile_and_reopens_exact_contract_for_each_shot(self):
+        shutil.copytree(FIXTURES / "exr/delivery", self.root / "shot-one")
+        shutil.copytree(FIXTURES / "exr-second/delivery", self.root / "shot-two")
+        jobs = [
+            ("shot", 1001, 1003, "shot-one"),
+            ("shot_020", 1010, 1011, "shot-two"),
+        ]
+        saved = []
+        with self.server() as server:
+            status, profile, _ = self.request(server, "POST", "/api/profiles", PROFILE_INPUTS)
+            self.assertEqual(status, 201)
+            for shot, first, last, folder in jobs:
+                with self.subTest(shot=shot):
+                    inputs = {"profile_id": profile["id"], "shot": shot, "first_frame": first, "last_frame": last}
+                    status, preview, _ = self.request(server, "POST", "/api/requirements/preview", inputs)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(
+                        preview["contract"]["sequences"][0]["pattern"], f"images/{shot}.{{frame}}.exr"
+                    )
+                    status, run, _ = self.request(server, "POST", "/api/runs", {**inputs, "delivery_path": folder})
+                    self.assertEqual(status, 201)
+                    self.assertEqual(run["report"]["status"], "pass")
+                    self.assertEqual(run["contract"], preview["contract"])
+                    frames = run["report"]["sequences"][0]["frames"]
+                    self.assertEqual([frame["frame"] for frame in frames], list(range(first, last + 1)))
+                    self.assertIsNone(run["contract_path"])
+                    saved.append(run)
+
+        with self.server() as server:
+            self.assertIn(profile, self.request(server, "GET", "/api/profiles")[1]["profiles"])
+            history = self.request(server, "GET", "/api/runs")[1]["runs"]
+            self.assertEqual([run["shot"] for run in history], ["shot_020", "shot"])
+            for run in saved:
+                path = "/api/runs/" + run["id"]
+                self.assertEqual(self.request(server, "GET", path)[1], run)
+                status, contract, headers = self.request(server, "GET", path + "/contract")
+                self.assertEqual((status, contract), (200, run["contract"]))
+                self.assertIn("attachment", headers["Content-Disposition"])
