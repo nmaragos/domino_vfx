@@ -1,0 +1,19 @@
+# Local browser workflow
+
+An operator chooses a UPD requirements JSON file and a delivery folder inside one workspace. The app uses the existing [0.1](delivery-conformance-0.1.md) or [0.2](delivery-conformance-0.2.md) validator and shows the run outcome with file and EXR frame evidence. The requirements file is selected from disk. Contract authoring and managed handoff inputs are separate workflows.
+
+## Workspace
+
+Run `uv run python -m domino_upd serve --workspace .` from the repository root. The app binds to `127.0.0.1` on port 8765 by default. Use `--port` if that port is in use. Browse from the selected workspace, which defaults to the launch directory. The picker lists visible folders and JSON files. Path checks restrict selections to that workspace and exclude nested links and reparse points. Each validation assumes a trusted, stable local delivery tree.
+
+The service is for one local operator. The browser communicates with the loopback address, and the validator reads files directly from disk. Shared access, production integrations, and DCC panels require a separate deployment and workflow decision.
+
+## Saved runs
+
+Each completed check, including a fail or review result, saves a JSON record in `.domino-upd` within the workspace. The record captures a run ID, creation time, selected paths, and the versioned validation report. An invalid request or a malformed requirements file returns an error before a run is saved. Opening a saved result displays its recorded evidence. Check changed files with a new run.
+
+The application writes each report to a temporary file and renames it into history after the write completes. The JSON download contains the validator's evidence report and can be used with the existing report tools. File paths in the history and reports are relative to the workspace or delivery root.
+
+## Interface boundary
+
+The browser calls a local API to browse inputs, start a run, and load history. The application delegates to the existing contract reader and validator. That boundary leaves Nuke and Houdini free to use the same validation code in their own workflows later.

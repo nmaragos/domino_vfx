@@ -1,6 +1,6 @@
 # Domino UPD
 
-Domino Universal Pipeline Descriptor explores how VFX teams can express delivery expectations and verify a handoff across tools. The first deliverable is a local conformance lab with a reproducible synthetic example and a machine-readable report.
+Domino Universal Pipeline Descriptor checks VFX deliveries against a receiver's requirements. The local browser app lets you run a check, see what passed or failed, and return to saved results.
 
 ## Set up with uv
 
@@ -9,6 +9,17 @@ Run commands from the repository root. On first setup, create the project's Pyth
 ```sh
 uv venv --python 3.11
 ```
+
+## Open Domino UPD
+
+```powershell
+uv pip install -r requirements-exr.txt
+uv run python -m domino_upd serve --workspace .
+```
+
+Open [Domino UPD](http://127.0.0.1:8765) while the command is running. Choose **Load sample**, then **Run validation** to check the bundled EXR delivery. To check your own files, browse for a UPD requirements JSON file and its delivery folder inside the workspace. Use **Saved runs** to reopen a result or download its JSON evidence.
+
+The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
 
 ## Run the file-integrity demo
 

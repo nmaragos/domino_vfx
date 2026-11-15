@@ -28,9 +28,19 @@ def main() -> int:
     render_command = commands.add_parser("render-html", help="Render an existing JSON report as HTML")
     render_command.add_argument("report", type=Path)
     render_command.add_argument("output", type=Path)
+    serve_command = commands.add_parser("serve", help="Open a local workspace in the browser")
+    serve_command.add_argument("--workspace", type=Path, default=Path.cwd())
+    serve_command.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
     try:
+        if args.command == "serve":
+            from .local_app import serve
+
+            if not 0 <= args.port <= 65535:
+                raise ValueError("Port must be between 0 and 65535")
+            serve(args.workspace, args.port)
+            return 0
         if args.command == "render-html":
             if args.report.resolve() == args.output.resolve():
                 raise ValueError("Report input and HTML output must be distinct files")

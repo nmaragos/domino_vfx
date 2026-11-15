@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Delivery validation · Domino UPD</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="shell masthead-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Domino <strong>UPD</strong></span>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="page-intro">
+        <h1>Delivery validation</h1>
+        <p>Check a local delivery against its requirements and review the results.</p>
+      </div>
+      <div class="workspace">
+        <div class="sidebar">
+          <section class="panel" aria-labelledby="setup-title">
+            <div class="panel-header">
+              <h2 id="setup-title">New validation</h2>
+              <button class="button button-text" id="load-sample" type="button">Load sample</button>
+            </div>
+            <form id="setup-form">
+              <div class="input-group">
+                <div class="input-label">Requirements file</div>
+                <div class="input-row">
+                  <span class="selected-path muted" id="requirements-path">Choose a JSON file</span>
+                  <button class="button button-secondary" id="choose-requirements" type="button" aria-label="Browse for a requirements file" aria-describedby="requirements-path">Browse</button>
+                </div>
+              </div>
+              <div class="input-group">
+                <div class="input-label">Delivery folder</div>
+                <div class="input-row">
+                  <span class="selected-path muted" id="delivery-path">Choose a folder</span>
+                  <button class="button button-secondary" id="choose-delivery" type="button" aria-label="Browse for a delivery folder" aria-describedby="delivery-path">Browse</button>
+                </div>
+              </div>
+              <p class="feedback" id="setup-feedback" role="status"></p>
+              <button class="button button-primary run-button" id="run" type="submit" disabled>Run validation</button>
+            </form>
+          </section>
+          <section class="panel history-panel" aria-labelledby="history-title">
+            <div class="panel-header">
+              <h2 id="history-title">Saved runs</h2>
+            </div>
+            <p class="muted history-state" id="history-state" role="status">Loading saved runs…</p>
+            <ul class="history-list" id="history-list" aria-label="Saved runs"></ul>
+          </section>
+        </div>
+        <section class="panel report-panel" aria-labelledby="report-title" id="report-panel">
+          <div class="panel-header report-header">
+            <h2 id="report-title" tabindex="-1">Validation report</h2>
+            <a class="button button-secondary" id="download-report" hidden>Download JSON</a>
+          </div>
+          <div id="report-content" class="report-content">
+            <div class="empty-state">
+              <span class="report-icon" aria-hidden="true"></span>
+              <h3>No report selected</h3>
+              <p>Run a validation or open a saved run to see its evidence.</p>
+            </div>
+          </div>
+          <p class="visually-hidden" id="report-feedback" role="status"></p>
+        </section>
+      </div>
+    </main>
+    <dialog id="picker" aria-labelledby="picker-title">
+      <div class="picker-header">
+        <h2 id="picker-title">Browse workspace</h2>
+        <button class="button button-text" id="picker-close" type="button" autofocus>Close</button>
+      </div>
+      <div class="picker-location">
+        <button class="button button-secondary" id="picker-up" type="button">↑ Up</button>
+        <span class="picker-path" id="picker-path"></span>
+      </div>
+      <div class="picker-browser">
+        <p class="feedback" id="picker-feedback" role="status"></p>
+        <ul class="picker-list" id="picker-list" aria-label="Workspace entries"></ul>
+      </div>
+      <div class="picker-footer">
+        <button class="button button-primary" id="picker-select" type="button" disabled></button>
+      </div>
+    </dialog>
+  </body>
+</html>
