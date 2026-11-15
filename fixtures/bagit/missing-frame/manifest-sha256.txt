@@ -1,0 +1,3 @@
+addd86f1d45959bee49fee380088fffe86cf1f808de52e9111e259049c116350  data/images/shot.1001.exr
+191a2acd066ae2ea52e1f398a7122daa4d0f8f61f9720e065ea2bbf9eb22c55c  data/images/shot.1003.exr
+798b741128597be85a36e121d91ce6ce3ca92c7277c8f8a266d48407bdab84a5  data/metadata/color.json

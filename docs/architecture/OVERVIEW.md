@@ -12,4 +12,6 @@ flowchart LR
 
 The contract reader constructs ordered artifact and sequence requirements. The validator checks relative paths and hashes declared file artifacts. For EXR frames, it calls a header inspector that uses the OpenEXR Python bindings. The validator aggregates frame results and the results of declared dependency files. The command line owns argument parsing, exit codes, and JSON serialization. The HTML renderer reads saved JSON evidence and needs no delivery access. The data model and validator are callable from Python without a command-line process.
 
+The [BagIt handoff adapter](../specifications/bagit-handoff-0.1.md) validates package structure and checksums with the upstream library before delegating to the same delivery validator. It uses the bag's `data/` directory as the delivery root and keeps the package outcome alongside the existing delivery report.
+
 The [0.2 specification](../specifications/delivery-conformance-0.2.md) defines the EXR profile, dependency links, and report. Version [0.1](../specifications/delivery-conformance-0.1.md) remains available for checksum-only contracts. Nuke and Houdini integrations can later invoke the same checks through adapters. The [research](../research/standards-matrix.md) and [interoperability gaps](../research/interoperability-gaps.md) identify candidate boundaries for those adapters.

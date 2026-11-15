@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+from .bag_handoff import validate_bag_handoff
 from .delivery import read_contract, unique_object, validate
 from .html_report import render_html
 
@@ -16,6 +17,9 @@ def main() -> int:
     validate_command = commands.add_parser("validate", help="Check a delivery against a contract")
     validate_command.add_argument("contract", type=Path)
     validate_command.add_argument("delivery_root", type=Path)
+    bag_command = commands.add_parser("validate-bag", help="Check a BagIt package and its delivery")
+    bag_command.add_argument("contract", type=Path)
+    bag_command.add_argument("bag_root", type=Path)
     render_command = commands.add_parser("render-html", help="Render an existing JSON report as HTML")
     render_command.add_argument("report", type=Path)
     render_command.add_argument("output", type=Path)
@@ -28,7 +32,11 @@ def main() -> int:
             report_data = json.loads(args.report.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
             args.output.write_text(render_html(report_data), encoding="utf-8")
             return 0
-        report = validate(read_contract(args.contract), args.delivery_root)
+        contract = read_contract(args.contract)
+        if args.command == "validate-bag":
+            report = validate_bag_handoff(contract, args.bag_root)
+        else:
+            report = validate(contract, args.delivery_root)
     except (OSError, ValueError) as exc:
         print(f"upd: {exc}", file=sys.stderr)
         return 2

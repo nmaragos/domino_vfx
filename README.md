@@ -2,31 +2,49 @@
 
 Domino Universal Pipeline Descriptor explores how VFX teams can express delivery expectations and verify a handoff across tools. The first deliverable is a local conformance lab with a reproducible synthetic example and a machine-readable report.
 
-## Run the file-integrity demo
+## Set up with uv
 
-From the repository root, use Python 3.11 or newer. Contract 0.1 uses the Python standard library.
+Run commands from the repository root. On first setup, create the project's Python 3.11 environment with `uv`.
 
 ```sh
-python -m domino_upd validate fixtures/contract.json fixtures/delivery
-python -m unittest discover -s tests -v
+uv venv --python 3.11
+```
+
+## Run the file-integrity demo
+
+Contract 0.1 uses the Python standard library.
+
+```sh
+uv run python -m domino_upd validate fixtures/contract.json fixtures/delivery
+uv run python -m unittest discover -s tests -v
 ```
 
 The example should return `pass` and exit 0. The CLI checks each listed file's type and SHA-256 digest. It emits a JSON report on standard output with one evidence record per path.
 
 ## Run the OpenEXR demo
 
-Install the optional [EXR dependencies](requirements-exr.txt) in a local virtual environment. Use `python -m pip install -r requirements-exr.txt` in a pip-enabled environment, or `uv pip install -r requirements-exr.txt` in the project's uv environment. Run these commands from the repository root in PowerShell 7 with the environment active.
+Install the optional [EXR dependencies](requirements-exr.txt) into the project's `.venv`. The redirection example uses PowerShell 7.
 
 ```powershell
-python -m domino_upd validate fixtures/exr/contract.json fixtures/exr/delivery > report.json
-python -m domino_upd render-html report.json report.html
-python tools/compare_delivery.py
-python -m unittest discover -s tests -v
+uv pip install -r requirements-exr.txt
+uv run python -m domino_upd validate fixtures/exr/contract.json fixtures/exr/delivery > report.json
+uv run python -m domino_upd render-html report.json report.html
+uv run python tools/compare_delivery.py
+uv run python -m unittest discover -s tests -v
 ```
 
-Open `report.html` to inspect the three EXR frames and the checksum for their declared dependency. The comparison runner makes temporary copies of the sample delivery and checks how both implementations respond to missing frames, an incorrect width, and a changed dependency. To rebuild the tracked sample locally, run `python tools/generate_exr_fixture.py`.
+Open `report.html` to inspect the three EXR frames and the checksum for their declared dependency. The comparison runner makes temporary copies of the sample delivery and checks how both implementations respond to missing frames, an incorrect width, and a changed dependency. To rebuild the tracked sample locally, run `uv run python tools/generate_exr_fixture.py`.
 
 Without OpenEXR, the CLI can still validate a 0.1 contract and render saved reports. The tests skip cases that need native EXR inspection. The [0.2 specification](docs/specifications/delivery-conformance-0.2.md) defines the synthetic EXR profile and its limits.
+
+## Run the BagIt handoff demo
+
+```powershell
+uv pip install -r requirements-exr.txt -r requirements-bagit.txt
+uv run python -m domino_upd validate-bag fixtures/exr/contract.json fixtures/bagit/missing-frame
+```
+
+The demo returns exit 1. The package passes its BagIt checks, and the receiver's delivery check reports missing frame 1002. The [handoff specification](docs/specifications/bagit-handoff-0.1.md) defines both results in the JSON report.
 
 ## Validation exit codes
 

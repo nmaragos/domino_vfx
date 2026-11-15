@@ -1,3 +1,4 @@
 * text=auto
 *.exr binary
 fixtures/exr/delivery/metadata/color.json -text
+fixtures/bagit/** -text

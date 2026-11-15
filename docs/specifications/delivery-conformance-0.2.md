@@ -36,4 +36,4 @@ The sequence aggregates its frames and referenced artifact checks. The report ag
 
 ## HTML view
 
-`python -m domino_upd render-html REPORT OUTPUT` accepts saved 0.1 or 0.2 JSON evidence and writes standalone UTF-8 HTML. It displays the report's statuses and evidence. It exits 0 on successful rendering even for a failed delivery, or 2 for invalid input or an output error. Validation exit codes remain independent.
+`uv run python -m domino_upd render-html REPORT OUTPUT` accepts saved 0.1 or 0.2 JSON evidence and writes standalone UTF-8 HTML. It displays the report's statuses and evidence. It exits 0 on successful rendering even for a failed delivery, or 2 for invalid input or an output error. Validation exit codes remain independent.

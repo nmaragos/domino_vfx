@@ -1,14 +1,14 @@
 # M01 test plan
 
-Run from the repository root on Python 3.11 or newer. All inputs are synthetic and local.
-Install [requirements-exr.txt](../../requirements-exr.txt) for the full suite. Tests that open EXR files skip when the library is absent.
+Run from the repository root after [setting up the uv environment](../../README.md#set-up-with-uv). All inputs are synthetic and local. Tests that open EXR files skip when the library is absent. The redirection example uses PowerShell 7.
 
 ```sh
-python -m unittest discover -s tests -v
-python -m domino_upd validate fixtures/contract.json fixtures/delivery
-python -m domino_upd validate fixtures/exr/contract.json fixtures/exr/delivery > report.json
-python -m domino_upd render-html report.json report.html
-python tools/compare_delivery.py
+uv pip install -r requirements-exr.txt
+uv run python -m unittest discover -s tests -v
+uv run python -m domino_upd validate fixtures/contract.json fixtures/delivery
+uv run python -m domino_upd validate fixtures/exr/contract.json fixtures/exr/delivery > report.json
+uv run python -m domino_upd render-html report.json report.html
+uv run python tools/compare_delivery.py
 ```
 
 | Requirements | Method | Expected evidence |
