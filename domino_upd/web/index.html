@@ -31,7 +31,7 @@
             </div>
             <form id="setup-form">
               <fieldset class="setup-modes" id="setup-modes">
-                <legend class="visually-hidden">Requirements source</legend>
+                <legend class="visually-hidden">Validation type</legend>
                 <label>
                   <input class="visually-hidden" type="radio" name="setup-mode" value="delivery" checked>
                   <span>New delivery</span>
@@ -39,6 +39,10 @@
                 <label>
                   <input class="visually-hidden" type="radio" name="setup-mode" value="file">
                   <span>Requirements file</span>
+                </label>
+                <label>
+                  <input class="visually-hidden" type="radio" name="setup-mode" value="bag">
+                  <span>BagIt package</span>
                 </label>
               </fieldset>
               <fieldset class="delivery-fields" id="delivery-fields">
@@ -94,11 +98,12 @@
                 </div>
               </div>
               <div class="input-group">
-                <div class="input-label">Delivery folder</div>
+                <div class="input-label" id="delivery-folder-label">Delivery folder</div>
                 <div class="input-row">
                   <span class="selected-path muted" id="delivery-path">Choose a folder</span>
                   <button class="button button-secondary" id="choose-delivery" type="button" aria-label="Browse for a delivery folder" aria-describedby="delivery-path">Browse</button>
                 </div>
+                <p class="field-help" id="bag-folder-help" hidden>Choose the unpacked folder that contains <code>bagit.txt</code>.</p>
               </div>
               <p class="feedback" id="setup-feedback" role="status"></p>
               <div class="preview-controls" id="preview-controls">

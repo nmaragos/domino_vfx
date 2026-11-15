@@ -63,7 +63,7 @@ def check_package(root: Path) -> PackageEvidence:
                                    diagnostic="fetch.txt is outside the local profile")
 
         bag = bagit.Bag(str(root))
-        bagit_version = bag.version
+        bagit_version = ".".join(str(part) for part in bag.version_info)
         manifests = tuple(sorted(Path(path).name for path in bag.manifest_files()))
         if bagit_version != "1.0" or (manifests and manifests != ("manifest-sha256.txt",)):
             return PackageEvidence(

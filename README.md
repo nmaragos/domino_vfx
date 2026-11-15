@@ -29,6 +29,16 @@ Search **Saved runs** by shot or delivery and filter by outcome. Open a result t
 
 The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
 
+### Check a BagIt package in the browser
+
+Install the local BagIt validator in the same `uv` environment as the app.
+
+```powershell
+uv pip install -r requirements-bagit.txt
+```
+
+In the app, choose **BagIt package**, then **Load sample** and **Run validation**. The sample passes package integrity and reports missing frame 1002 under delivery validation. To check your own package, select your requirements file and the unpacked folder that contains `bagit.txt` and `data/`. Both outcomes are saved together and can be downloaded as HTML or JSON.
+
 ### Pick a shot from a CSV
 
 Choose **Load sample**, then **Import shot list CSV**. Open the bundled [shots.csv](fixtures/shots.csv) from the `fixtures` folder. Choose **shot** from the list. UPD fills frames 1001–1003. Choose **Preview checks**, then **Run validation**.

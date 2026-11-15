@@ -115,7 +115,7 @@ h3 { font-size: 1rem; line-height: 1.3; }
 .setup-modes, .delivery-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
 .setup-modes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
   border: 1px solid var(--line);
@@ -126,6 +126,7 @@ h3 { font-size: 1rem; line-height: 1.3; }
 .setup-modes label span {
   display: grid;
   min-height: 38px;
+  height: 100%;
   align-items: center;
   padding: 5px;
   border: 1px solid transparent;
@@ -135,6 +136,7 @@ h3 { font-size: 1rem; line-height: 1.3; }
   font-weight: 650;
   line-height: 1.2;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 .setup-modes input:checked + span { border-color: #c4d3fa; color: var(--accent-dark); background: var(--accent-light); }
 .setup-modes input:focus-visible + span { outline: 3px solid #416bdf; outline-offset: 2px; }
@@ -328,6 +330,8 @@ h3 { font-size: 1rem; line-height: 1.3; }
 .report-section + .report-section { border-top: 1px solid var(--line); }
 .report-section > h3 { margin-bottom: 12px; }
 .report-section > h3 span, .count { margin-left: 5px; color: var(--muted); font-size: .8125rem; font-weight: 500; }
+.handoff-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.handoff-heading + .evidence-note, .package-details { margin-top: 8px; }
 .evidence-list { display: grid; gap: 7px; }
 .evidence-item {
   border: 1px solid var(--line);

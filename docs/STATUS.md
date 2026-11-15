@@ -2,7 +2,7 @@
 
 Updated 2026-11-15.
 
-**Active milestone:** [M07 Batch Delivery Review](../milestones/M07-batch-delivery-review/PLAN.md)
+**Active milestone:** [M08 Package Review](../milestones/M08-package-review/PLAN.md)
 
 | State | Work |
 | --- | --- |
@@ -14,5 +14,8 @@ Updated 2026-11-15.
 | M05 verified | New delivery creates a 0.2 contract from a saved show profile and entered shot details. One profile passed two synthetic shots with different frame ranges. Both generated contracts were available after reopening the saved runs. |
 | M06 verified | A local CSV provides shot names and ranges. Both sample shots passed using imported rows. Reimporting a revised file left the earlier run's selected row, fingerprint, and generated contract available. |
 | M07 verified | The browser checks selected imported shots as a batch, filters saved runs, and downloads standalone HTML. New requirements-file runs store an exact copy of their source contract. |
+| M08 verified | The browser checks BagIt package integrity and delivery conformance separately. Both stages stay visible in saved runs and in JSON and HTML downloads. |
 
-The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) records the browser and automated checks. The [README](../README.md#check-multiple-shots-together) shows how to run a batch.
+Use the [batch walkthrough](../README.md#check-multiple-shots-together) or [BagIt sample](../README.md#check-a-bagit-package-in-the-browser) for owner review. The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) and [M08 progress log](../milestones/M08-package-review/PROGRESS.md) record the verified cases.
+
+Choose the first production shot source and identify its expected delivery frame fields before writing an adapter. A representative scrubbed export can establish the mapping in synthetic local tests.

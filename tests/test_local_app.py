@@ -23,6 +23,7 @@ PROFILE_INPUTS = {
     "name": "Example show",
 }
 OPENEXR_INSTALLED = find_spec("OpenEXR") is not None
+BAGIT_INSTALLED = find_spec("bagit") is not None
 
 
 class LocalBrowserAppTests(unittest.TestCase):
@@ -154,6 +155,50 @@ class LocalBrowserAppTests(unittest.TestCase):
             for path in ("/api/runs/contract.json/download", "/api/runs/" + "f" * 32):
                 with self.subTest(path=path):
                     self.assertEqual(self.request(server, "GET", path)[0], 404)
+
+    @unittest.skipUnless(BAGIT_INSTALLED and OPENEXR_INSTALLED, "install the BagIt and EXR requirements")
+    def test_bagit_checks_keep_both_outcomes_in_the_browser_and_downloads(self):
+        contract = FIXTURES / "exr/contract.json"
+        shutil.copyfile(contract, self.root / "exr.json")
+        shutil.copytree(FIXTURES / "bagit/missing-frame", self.root / "bag")
+        inputs = {"contract_path": "exr.json", "bag_path": "bag"}
+
+        with self.server() as server:
+            status, delivery_failed, _ = self.request(server, "POST", "/api/runs", inputs)
+            self.assertEqual(status, 201)
+            report = delivery_failed["report"]
+            self.assertEqual((report["status"], report["package"]["status"]), ("fail", "pass"))
+            self.assertEqual(report["delivery"]["status"], "fail")
+            frames = report["delivery"]["sequences"][0]["frames"]
+            self.assertEqual([frame["path"] for frame in frames if frame["code"] == "missing"], [
+                "images/shot.1002.exr",
+            ])
+
+            payload = self.root / "bag/data/metadata/color.json"
+            original = payload.read_bytes()
+            payload.write_bytes(b"X" + original[1:])
+            status, package_failed, _ = self.request(server, "POST", "/api/runs", inputs)
+            self.assertEqual(status, 201)
+            report = package_failed["report"]
+            self.assertEqual((report["status"], report["package"]["status"]), ("fail", "fail"))
+            self.assertIsNone(report["delivery"])
+
+        with self.server() as server:
+            summaries = self.request(server, "GET", "/api/runs")[1]["runs"]
+            self.assertEqual([item["package_kind"] for item in summaries], ["bagit", "bagit"])
+            for run in (delivery_failed, package_failed):
+                path = "/api/runs/" + run["id"]
+                self.assertEqual(self.request(server, "GET", path + "/download")[1], run["report"])
+                status, downloaded, _ = self.request(server, "GET", path + "/contract", raw=True)
+                self.assertEqual((status, downloaded), (200, contract.read_bytes()))
+                status, html, headers = self.request(server, "GET", path + "/html")
+                self.assertEqual((status, headers.get_content_type()), (200, "text/html"))
+                self.assertIn(b"Package integrity", html)
+                expected = (
+                    b"images/shot.1002.exr" if run is delivery_failed
+                    else b"Delivery checks begin after the package passes."
+                )
+                self.assertIn(expected, html)
 
     def test_preview_validates_shot_and_profile_fields_without_saving_a_run(self):
         with self.server() as server:

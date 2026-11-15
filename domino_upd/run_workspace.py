@@ -8,7 +8,8 @@ from pathlib import Path
 import re
 from uuid import uuid4
 
-from .delivery import DeliveryContract, check_path, parse_contract_text, validate
+from .bag_handoff import HandoffReport, validate_bag_handoff
+from .delivery import DeliveryContract, ValidationReport, check_path, parse_contract_text, validate
 from .shot_lists import parse_shot_list
 from .show_requirements import SAMPLE_PROFILE, build_contract, build_profile
 
@@ -103,12 +104,15 @@ class RunWorkspace:
         path = "" if directory == self.root else directory.relative_to(self.root).as_posix()
         return {"path": path, "entries": entries}
 
-    def run(self, contract_path: object, delivery_path: object) -> dict:
+    def run(self, contract_path: object, delivery_path: object, *, bagit: bool = False) -> dict:
         contract_file = self.select(contract_path, directory=False)
         delivery_root = self.select(delivery_path, directory=True)
         raw = contract_file.read_bytes()
         requirements = raw.decode("utf-8")
-        return self.record_run(parse_contract_text(requirements), delivery_root, {
+        contract = parse_contract_text(requirements)
+        validator = validate_bag_handoff if bagit else validate
+        report = validator(contract, delivery_root)
+        return self.record_run(report, delivery_root, {
             "contract_path": contract_file.relative_to(self.root).as_posix(),
             "requirements_text": requirements,
             "requirements_sha256": hashlib.sha256(raw).hexdigest(),
@@ -211,10 +215,9 @@ class RunWorkspace:
         }
         if source is not None:
             metadata["shot_source"] = source
-        return self.record_run(contract, delivery_root, metadata)
+        return self.record_run(validate(contract, delivery_root), delivery_root, metadata)
 
-    def record_run(self, contract: DeliveryContract, delivery_root: Path, inputs: dict) -> dict:
-        report = validate(contract, delivery_root)
+    def record_run(self, report: ValidationReport | HandoffReport, delivery_root: Path, inputs: dict) -> dict:
         run_id = uuid4().hex
         delivery_relative = delivery_root.relative_to(self.root).as_posix()
         record = {
@@ -247,5 +250,7 @@ class RunWorkspace:
             }
             if "contract" in record:
                 summary.update(profile_name=record["profile_name"], shot=record["shot"])
+            if "handoff_report_version" in report:
+                summary["package_kind"] = "bagit"
             summaries.append(summary)
         return sorted(summaries, key=lambda run: (run["created_at"], run["id"]), reverse=True)

@@ -97,8 +97,7 @@ def _sequence(sequence, location):
             f"{dependency_evidence}{frames}</section>")
 
 
-def render_html(report: dict) -> str:
-    """Render report formats 0.1 and 0.2, or raise ValueError for malformed evidence."""
+def _delivery_body(report: dict) -> str:
     version = _field(report, "report_version", str, "report")
     if version not in ("0.1", "0.2"):
         raise ValueError(f"unsupported report_version {version!r}")
@@ -114,6 +113,61 @@ def render_html(report: dict) -> str:
         )
         sequences = f"<h2>Sequences</h2>{evidence or '<p>No sequences.</p>'}"
 
+    return f"""<dl>
+<dt>Contract ID</dt><dd>{_detail(contract_id)}</dd>
+<dt>Contract version</dt><dd>{_detail(contract_version)}</dd>
+<dt>Report version</dt><dd>{_detail(version)}</dd>
+<dt>Overall status</dt><dd>{status}</dd>
+</dl>
+<h2>Artifacts</h2>
+{artifacts}
+{sequences}
+"""
+
+
+def _bagit_body(report: dict) -> str:
+    version = _field(report, "handoff_report_version", str, "report")
+    if version != "0.1":
+        raise ValueError(f"unsupported handoff_report_version {version!r}")
+    contract_id = _field(report, "contract_id", str, "report")
+    handoff_status = _status(report, "report")
+    package = _field(report, "package", dict, "report")
+    package_status = _status(package, "package")
+    manifests = _field(package, "payload_manifests", list, "package")
+    if any(type(name) is not str for name in manifests):
+        raise ValueError("package.payload_manifests must contain filenames")
+    fields = [
+        ("Check code", _field(package, "code", str, "package")),
+        ("BagIt version", _field(package, "bagit_version", str, "package", nullable=True)),
+        ("Validator version", _field(package, "validator_version", str, "package", nullable=True)),
+        ("Payload manifests", ", ".join(manifests)),
+        ("Manifest SHA-256", _field(package, "payload_manifest_sha256", str, "package", nullable=True)),
+        ("Diagnostic", _field(package, "diagnostic", str, "package", nullable=True)),
+    ]
+    evidence = "".join(f"<dt>{label}</dt><dd>{_detail(value)}</dd>" for label, value in fields if value)
+    delivery = _field(report, "delivery", dict, "report", nullable=True)
+    delivery_body = (
+        _delivery_body(delivery) if delivery is not None
+        else "<p>Delivery checks begin after the package passes.</p>"
+    )
+    return f"""<dl>
+<dt>Contract ID</dt><dd>{_detail(contract_id)}</dd>
+<dt>Handoff report version</dt><dd>{_detail(version)}</dd>
+<dt>Overall status</dt><dd>{handoff_status}</dd>
+</dl>
+<h2>Package integrity</h2>
+<dl><dt>Package status</dt><dd>{package_status}</dd>{evidence}</dl>
+<h2>Delivery validation</h2>
+{delivery_body}
+"""
+
+
+def render_html(report: dict) -> str:
+    """Render saved delivery or BagIt evidence, or raise ValueError for malformed evidence."""
+    if isinstance(report, dict) and "handoff_report_version" in report:
+        body = _bagit_body(report)
+    else:
+        body = _delivery_body(report)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -140,15 +194,7 @@ def render_html(report: dict) -> str:
 <body>
 <main>
 <h1>Delivery conformance report</h1>
-<dl>
-<dt>Contract ID</dt><dd>{_detail(contract_id)}</dd>
-<dt>Contract version</dt><dd>{_detail(contract_version)}</dd>
-<dt>Report version</dt><dd>{_detail(version)}</dd>
-<dt>Overall status</dt><dd>{status}</dd>
-</dl>
-<h2>Artifacts</h2>
-{artifacts}
-{sequences}
+{body}
 </main>
 </body>
 </html>

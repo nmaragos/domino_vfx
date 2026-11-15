@@ -165,6 +165,8 @@ class LocalHandler(BaseHTTPRequestHandler):
             body = self.read_json()
             if body.keys() == {"contract_path", "delivery_path"}:
                 record = workspace.run(body["contract_path"], body["delivery_path"])
+            elif body.keys() == {"contract_path", "bag_path"}:
+                record = workspace.run(body["contract_path"], body["bag_path"], bagit=True)
             elif body.keys() in (SHOT_FIELDS | {"delivery_path"}, IMPORTED_SHOT_FIELDS | {"delivery_path"}):
                 record = workspace.run_generated(body)
             else:

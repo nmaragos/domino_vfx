@@ -46,6 +46,26 @@ def report_02():
 
 
 class HtmlReportTests(unittest.TestCase):
+    def test_bagit_diagnostics_are_escaped_and_can_render_without_delivery_evidence(self):
+        report = {
+            "handoff_report_version": "0.1",
+            "contract_id": "test",
+            "status": "fail",
+            "package": {
+                "status": "fail",
+                "code": "invalid_bag",
+                "bagit_version": "1.0",
+                "validator_version": "1.9.0",
+                "payload_manifests": ["manifest-sha256.txt"],
+                "payload_manifest_sha256": None,
+                "diagnostic": "<script>package</script>",
+            },
+            "delivery": None,
+        }
+        html = render_html(report)
+        self.assertIn("&lt;script&gt;package&lt;/script&gt;", html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("Delivery checks begin after the package passes.", html)
     def test_version_01_shows_status_and_integrity_evidence(self):
         for status in ("pass", "fail", "review"):
             with self.subTest(status=status):

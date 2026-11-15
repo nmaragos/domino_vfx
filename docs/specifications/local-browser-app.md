@@ -24,6 +24,10 @@ Select one imported shot list, show profile, and shared delivery folder. **Valid
 
 **Stop after current shot** waits for the active request, then ends the queue. The dialog shows outcomes while open. If the tab closes, reopen **Saved runs** to find validations that already saved a result.
 
+## BagIt package validation
+
+Choose **BagIt package** for an unpacked local package and select an existing requirements file. The [BagIt handoff validator](bagit-handoff-0.1.md) checks the package first and runs delivery validation on its payload when package validation passes. The saved run retains both stage outcomes and the source requirements bytes. **Load run inputs** restores the package form and its selections. The JSON and HTML downloads include package evidence and any delivery evidence produced by the run.
+
 ## Interface boundary
 
 The browser calls a local API to browse inputs, start a run, and load history. The application delegates to the existing contract reader and validator. That boundary leaves Nuke and Houdini free to use the same validation code in their own workflows later.

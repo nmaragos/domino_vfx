@@ -59,6 +59,14 @@ const evidenceNotes = {
   exr_reader_unavailable: "The OpenEXR reader is unavailable.",
   unsupported_exr: "The validator supports single-part scanline EXR files.",
 };
+const packageNotes = {
+  valid_bag: "The package structure and checksums passed.",
+  invalid_bag: "BagIt found an error in the package.",
+  unsafe_bag_path: "The package contains a path outside the supported local file rules.",
+  unsupported_bag_profile: "This check supports BagIt 1.0 packages with one SHA-256 payload manifest.",
+  bagit_reader_unavailable: "The BagIt validator is unavailable.",
+  bag_unreadable: "The validator could not read the package.",
+};
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
   timeStyle: "short",
@@ -66,6 +74,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 
 let requirementsPath = null;
 let deliveryPath = null;
+let bagPath = null;
 let setupMode = "delivery";
 let previewRequest = 0;
 let previewing = false;
@@ -146,6 +155,8 @@ function showPath(id, path, placeholder) {
 
 function updateSetup() {
   const generated = setupMode === "delivery";
+  const bag = setupMode === "bag";
+  const folder = bag ? bagPath : deliveryPath;
   const busy = running || loadingRunInputs;
   deliveryFields.hidden = !generated;
   deliveryFields.disabled = !generated || busy;
@@ -153,9 +164,13 @@ function updateSetup() {
   byId("requirements-fields").hidden = generated;
   byId("preview-controls").hidden = !generated;
   showPath("requirements-path", requirementsPath, "Choose a JSON file");
-  showPath("delivery-path", deliveryPath, "Choose a folder");
+  showPath("delivery-path", folder, "Choose a folder");
+  byId("delivery-folder-label").textContent = bag ? "BagIt folder" : "Delivery folder";
+  byId("bag-folder-help").hidden = !bag;
+  deliveryButton.setAttribute("aria-label", bag ? "Browse for a BagIt folder" : "Browse for a delivery folder");
+  deliveryButton.setAttribute("aria-describedby", bag ? "delivery-path bag-folder-help" : "delivery-path");
   const ready = generated ? previewed && deliveryDetailsReady() : requirementsPath !== null;
-  runButton.disabled = busy || !ready || deliveryPath === null;
+  runButton.disabled = busy || !ready || folder === null;
   runButton.textContent = running ? "Validating…" : "Run validation";
   batchButton.hidden = !generated || !selectedShotList;
   batchButton.disabled = busy || !showProfile.value || deliveryPath === null;
@@ -469,18 +484,27 @@ async function browse(path, moveFocus = false, preferredFile = null) {
 
 function openPicker(mode) {
   pickerMode = mode;
-  pickerTitle.textContent = mode === "file" ? "Choose a requirements file" : "Choose a delivery folder";
-  pickerSelect.textContent = mode === "file" ? "Select file" : "Select this folder";
+  const file = mode === "file";
+  const folder = setupMode === "bag" ? bagPath : deliveryPath;
+  const folderLabel = setupMode === "bag" ? "BagIt folder" : "delivery folder";
+  pickerTitle.textContent = file ? "Choose a requirements file" : `Choose a ${folderLabel}`;
+  pickerSelect.textContent = file ? "Select file" : "Select this folder";
   picker.showModal();
-  const initialPath = mode === "file" ? folderOf(requirementsPath ?? "") : (deliveryPath ?? "");
-  browse(initialPath, false, mode === "file" ? requirementsPath : null);
+  const initialPath = file ? folderOf(requirementsPath ?? "") : (folder ?? "");
+  browse(initialPath, false, file ? requirementsPath : null);
 }
 
 sampleButton.addEventListener("click", () => {
-  deliveryPath = "fixtures/exr/delivery";
-  if (setupMode === "file") {
+  if (setupMode === "bag") {
+    bagPath = "fixtures/bagit/missing-frame";
+  } else {
+    deliveryPath = "fixtures/exr/delivery";
+  }
+  if (setupMode !== "delivery") {
     requirementsPath = "fixtures/exr/contract.json";
-    feedback(setupFeedback, "Sample ready to validate.");
+    feedback(setupFeedback, setupMode === "bag"
+      ? "The sample package omits frame 1002."
+      : "Sample ready to validate.");
   } else {
     if (!profiles.has("sample-exr")) {
       feedback(setupFeedback, "Could not load the sample show profile.", true);
@@ -585,6 +609,8 @@ pickerSelect.addEventListener("click", () => {
   let refreshPreview = false;
   if (pickerMode === "file") {
     requirementsPath = selectedFile;
+  } else if (setupMode === "bag") {
+    bagPath = currentFolder;
   } else {
     refreshPreview = setupMode === "delivery" && currentFolder !== deliveryPath && (previewed || previewing);
     deliveryPath = currentFolder;
@@ -618,7 +644,7 @@ function renderSavedRuns() {
   const status = historyStatus.value;
   const visible = savedRuns.filter((run) => {
     if (status && run.status !== status) return false;
-    return [run.shot, run.profile_name, run.contract_id, run.delivery_path, run.contract_path]
+    return [run.shot, run.profile_name, run.contract_id, run.delivery_path, run.contract_path, run.package_kind]
       .some(value => value?.toLowerCase().includes(query));
   });
   const items = visible.map((run) => {
@@ -627,7 +653,8 @@ function renderSavedRuns() {
     button.dataset.runId = run.id;
     const label = element("span");
     const name = run.profile_name ? `${run.shot} · ${run.profile_name}` : run.contract_id;
-    label.append(element("span", "history-name", name), timestamp(run.created_at, "history-time"));
+    const labelText = run.package_kind === "bagit" ? `${name} · BagIt` : name;
+    label.append(element("span", "history-name", labelText), timestamp(run.created_at, "history-time"));
     button.append(label, statusPill(run.status));
     button.addEventListener("click", () => openSavedRun(run.id));
     const item = element("li");
@@ -696,6 +723,7 @@ loadRunInputs.addEventListener("click", async () => {
   loadingRunInputs = true;
   updateSetup();
   try {
+    const bag = isHandoffReport(record.report);
     const source = record.shot_source;
     const list = source ? await request(`/api/shot-lists/${encodeURIComponent(source.shot_list_id)}`) : null;
     if (displayedRun !== record) return;
@@ -710,9 +738,13 @@ loadRunInputs.addEventListener("click", async () => {
     shotListSelect.value = "";
     showShotList(null);
     feedback(shotListFeedback);
-    deliveryPath = record.delivery_path;
+    if (bag) {
+      bagPath = record.delivery_path;
+    } else {
+      deliveryPath = record.delivery_path;
+    }
     requirementsPath = record.contract_path;
-    setupMode = record.contract ? "delivery" : "file";
+    setupMode = bag ? "bag" : (record.contract ? "delivery" : "file");
     setupModes.querySelector(`input[value="${setupMode}"]`).checked = true;
     if (record.contract) {
       const sequence = record.contract.sequences[0];
@@ -729,7 +761,8 @@ loadRunInputs.addEventListener("click", async () => {
       showShotFields();
     }
     clearPreview();
-    feedback(setupFeedback, "Inputs loaded. Review the delivery folder before running.");
+    const folder = bag ? "BagIt folder" : "delivery folder";
+    feedback(setupFeedback, `Inputs loaded. Review the ${folder} before running.`);
   } catch (error) {
     feedback(setupFeedback, error.message, true);
   } finally {
@@ -742,13 +775,15 @@ loadRunInputs.addEventListener("click", async () => {
 setupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (runButton.disabled) return;
+  const bag = setupMode === "bag";
   const requirements = setupMode === "delivery" ? deliveryDetails() : { contract_path: requirementsPath };
+  const location = bag ? { bag_path: bagPath } : { delivery_path: deliveryPath };
   running = true;
   const token = ++reportRequest;
   updateSetup();
-  feedback(setupFeedback, "Checking the delivery…");
+  feedback(setupFeedback, bag ? "Checking the BagIt package…" : "Checking the delivery…");
   try {
-    const record = await post("/api/runs", { ...requirements, delivery_path: deliveryPath });
+    const record = await post("/api/runs", { ...requirements, ...location });
     feedback(setupFeedback, "Validation saved.");
     if (token === reportRequest) showReport(record);
     await refreshSavedRuns();
@@ -760,6 +795,10 @@ setupForm.addEventListener("submit", async (event) => {
   }
 });
 
+function isHandoffReport(report) {
+  return Object.hasOwn(report, "handoff_report_version");
+}
+
 function reportOverview(record) {
   const overview = element("div", "report-overview");
   const title = element("div", "report-overview-top");
@@ -767,7 +806,8 @@ function reportOverview(record) {
   title.append(element("p", "contract-name", name), statusPill(record.report.status));
   const date = timestamp(record.created_at, "report-date");
   const paths = element("dl", "report-paths");
-  const locations = [["Delivery", displayPath(record.delivery_path)]];
+  const folderLabel = isHandoffReport(record.report) ? "BagIt folder" : "Delivery";
+  const locations = [[folderLabel, displayPath(record.delivery_path)]];
   if (!record.contract) locations.unshift(["Requirements", displayPath(record.contract_path)]);
   if (record.shot_source?.type === "csv") {
     const source = record.shot_source;
@@ -930,10 +970,52 @@ function sequenceItem(sequence) {
   return item;
 }
 
+function handoffSection(id, title, status) {
+  const section = element("section", "report-section");
+  section.id = id;
+  const header = element("div", "handoff-heading");
+  const heading = element("h3", "", title);
+  heading.id = `${id}-title`;
+  section.setAttribute("aria-labelledby", heading.id);
+  header.append(heading, status ? statusPill(status) : element("span", "status", "Skipped"));
+  section.append(header);
+  return section;
+}
+
+function packageEvidence(packageResult) {
+  const section = handoffSection("package-integrity", "Package integrity", packageResult.status);
+  const note = Object.hasOwn(packageNotes, packageResult.code) ? packageNotes[packageResult.code] : "See the package result details.";
+  section.append(element("p", "evidence-note", note));
+
+  const details = element("dl", "check-list package-details");
+  for (const [label, value] of [
+    ["Code", packageResult.code],
+    ["Diagnostic", packageResult.diagnostic],
+    ["BagIt version", packageResult.bagit_version],
+    ["Validator version", packageResult.validator_version],
+    ["Payload manifest", packageResult.payload_manifests.join(", ")],
+    ["Manifest SHA-256", packageResult.payload_manifest_sha256],
+  ]) {
+    if (value) details.append(element("dt", "", label), element("dd", "", value));
+  }
+  section.append(details);
+  return section;
+}
+
 function showReport(record) {
-  const { artifacts, sequences = [] } = record.report;
+  const handoff = isHandoffReport(record.report);
+  const delivery = handoff ? record.report.delivery : record.report;
+  const { artifacts = [], sequences = [] } = delivery ?? {};
   const sections = document.createDocumentFragment();
   sections.append(reportOverview(record));
+  if (handoff) {
+    sections.append(packageEvidence(record.report.package));
+    const outcome = handoffSection("delivery-conformance", "Delivery conformance", delivery?.status);
+    if (!delivery) {
+      outcome.append(element("p", "evidence-note", "Delivery checks begin after the package passes integrity validation."));
+    }
+    sections.append(outcome);
+  }
   if (sequences.length) {
     const section = reportSection("EXR sequences", sequences.length);
     const list = element("div", "evidence-list");

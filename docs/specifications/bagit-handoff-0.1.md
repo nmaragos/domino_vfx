@@ -2,6 +2,8 @@
 
 Run `uv run python -m domino_upd validate-bag CONTRACT BAG_ROOT` with a UPD [0.1](delivery-conformance-0.1.md) or [0.2](delivery-conformance-0.2.md) contract and an unpacked local BagIt directory.
 
+The browser's **BagIt package** form calls the same validator. It stores the envelope and exact requirements file in the workspace and can download the saved handoff as JSON or HTML. See the [browser walkthrough](../../README.md#check-a-bagit-package-in-the-browser).
+
 ## Supported package profile
 
 This pilot uses BagIt 1.0 with a single SHA-256 payload manifest. The pinned Library of Congress `bagit` validator checks the structure and verifies the checksums it reads from the payload manifest and any supported tag manifests. Use a stable tree of trusted local regular files and directories. The pilot rejects links, reparse points, special files, and manifest entries that refer outside the bag. Packages with `fetch.txt`, other BagIt versions, or different manifest profiles require review. [RFC 8493 §3](https://www.rfc-editor.org/rfc/rfc8493.html#section-3) · [Library of Congress validator](https://github.com/LibraryOfCongress/bagit-python/tree/v1.9.0#validation)
@@ -27,4 +29,4 @@ The `package` object includes `status`, `code`, `validator_version`, `bagit_vers
 | `bagit_reader_unavailable` | `review` | The optional BagIt reader could not be imported. |
 | `bag_unreadable` | `review` | An operating system error prevented a package check. |
 
-The CLI exits 0 if both checks pass, 1 on failure, 3 for review, or 2 for invalid arguments, contract, or bag root. Exit 2 produces a diagnostic on standard error and no JSON envelope. The M01 HTML renderer takes the nested delivery report if HTML evidence is needed.
+The CLI exits 0 if both checks pass, 1 on failure, 3 for review, or 2 for invalid arguments, contract, or bag root. Exit 2 produces a diagnostic on standard error and no JSON envelope. Render a saved handoff envelope with `uv run python -m domino_upd render-html REPORT OUTPUT`.
