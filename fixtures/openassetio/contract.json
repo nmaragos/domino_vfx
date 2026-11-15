@@ -1,0 +1,10 @@
+{
+  "contract_version": "0.1",
+  "contract_id": "m03-expected-v001-bytes",
+  "artifacts": [
+    {
+      "path": "payload.txt",
+      "sha256": "ae936238fe9ed46c467b993fe60362ffed625c8a9dfef57239cef8df3666e59a"
+    }
+  ]
+}

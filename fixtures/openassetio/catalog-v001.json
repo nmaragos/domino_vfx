@@ -1,0 +1,8 @@
+{
+  "catalog_version": "0.1",
+  "current": "v001",
+  "versions": {
+    "v001": "versions/v001",
+    "v002": "versions/v002"
+  }
+}

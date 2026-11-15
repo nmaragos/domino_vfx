@@ -224,7 +224,7 @@ def read_contract(path: Path) -> DeliveryContract:
     return DeliveryContract(contract_id, artifacts, version, sequences)
 
 
-def check_path(root: Path, relative_path: str) -> str | None:
+def check_path(root: Path, relative_path: str, *, directory: bool = False) -> str | None:
     candidate = root
     parts = relative_path.split("/")
     try:
@@ -234,7 +234,7 @@ def check_path(root: Path, relative_path: str) -> str | None:
             attributes = getattr(metadata, "st_file_attributes", 0)
             if stat.S_ISLNK(metadata.st_mode) or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
                 return "linked_path"
-            expected_type = stat.S_ISREG if index == len(parts) - 1 else stat.S_ISDIR
+            expected_type = stat.S_ISDIR if directory or index < len(parts) - 1 else stat.S_ISREG
             if not expected_type(metadata.st_mode):
                 return "wrong_path_type"
     except FileNotFoundError:

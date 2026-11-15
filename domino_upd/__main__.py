@@ -1,4 +1,4 @@
-"""Command-line entry point for the M01 local validator."""
+"""Command-line entry point for Domino UPD."""
 
 import argparse
 from dataclasses import asdict
@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+from .asset_handoff import validate_asset_handoff
 from .bag_handoff import validate_bag_handoff
 from .delivery import read_contract, unique_object, validate
 from .html_report import render_html
@@ -20,6 +21,10 @@ def main() -> int:
     bag_command = commands.add_parser("validate-bag", help="Check a BagIt package and its delivery")
     bag_command.add_argument("contract", type=Path)
     bag_command.add_argument("bag_root", type=Path)
+    asset_command = commands.add_parser("validate-asset", help="Resolve a synthetic OpenAssetIO delivery")
+    asset_command.add_argument("contract", type=Path)
+    asset_command.add_argument("catalog", type=Path)
+    asset_command.add_argument("entity_reference")
     render_command = commands.add_parser("render-html", help="Render an existing JSON report as HTML")
     render_command.add_argument("report", type=Path)
     render_command.add_argument("output", type=Path)
@@ -35,6 +40,8 @@ def main() -> int:
         contract = read_contract(args.contract)
         if args.command == "validate-bag":
             report = validate_bag_handoff(contract, args.bag_root)
+        elif args.command == "validate-asset":
+            report = validate_asset_handoff(contract, args.catalog, args.entity_reference)
         else:
             report = validate(contract, args.delivery_root)
     except (OSError, ValueError) as exc:

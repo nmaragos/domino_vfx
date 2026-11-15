@@ -46,6 +46,17 @@ uv run python -m domino_upd validate-bag fixtures/exr/contract.json fixtures/bag
 
 The demo returns exit 1. The package passes its BagIt checks, and the receiver's delivery check reports missing frame 1002. The [handoff specification](docs/specifications/bagit-handoff-0.1.md) defines both results in the JSON report.
 
+## Run the OpenAssetIO version demo
+
+```powershell
+uv pip install -r requirements-openassetio.txt
+uv run python -m domino_upd validate-asset fixtures/openassetio/contract.json fixtures/openassetio/catalog-v001.json domino://shot/current
+uv run python -m domino_upd validate-asset fixtures/openassetio/contract.json fixtures/openassetio/catalog-v002.json domino://shot/current
+uv run python -m domino_upd validate-asset fixtures/openassetio/contract.json fixtures/openassetio/catalog-v002.json domino://shot/v001
+```
+
+The three validations return exits 0, 1, and 0. Compare the concrete reference in `resolution.resolved_reference` and the digest in `delivery.artifacts[0].observed_sha256`. The second catalog moves `current` to v002. The explicit v001 reference still produces the original digest. See the [OpenAssetIO handoff specification](docs/specifications/openassetio-handoff-0.1.md).
+
 ## Validation exit codes
 
 | Exit | Meaning |

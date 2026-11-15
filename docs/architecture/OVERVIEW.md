@@ -14,4 +14,6 @@ The contract reader constructs ordered artifact and sequence requirements. The v
 
 The [BagIt handoff adapter](../specifications/bagit-handoff-0.1.md) validates package structure and checksums with the upstream library before delegating to the same delivery validator. It uses the bag's `data/` directory as the delivery root and keeps the package outcome alongside the existing delivery report.
 
+The [OpenAssetIO handoff adapter](../specifications/openassetio-handoff-0.1.md) obtains a concrete entity reference and a local delivery root from a synthetic manager in one resolution call. It keeps the lookup evidence alongside the same delivery report, including the digest of the bytes the delivery validator checked.
+
 The [0.2 specification](../specifications/delivery-conformance-0.2.md) defines the EXR profile, dependency links, and report. Version [0.1](../specifications/delivery-conformance-0.1.md) remains available for checksum-only contracts. Nuke and Houdini integrations can later invoke the same checks through adapters. The [research](../research/standards-matrix.md) and [interoperability gaps](../research/interoperability-gaps.md) identify candidate boundaries for those adapters.

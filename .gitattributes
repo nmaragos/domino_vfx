@@ -2,3 +2,5 @@
 *.exr binary
 fixtures/exr/delivery/metadata/color.json -text
 fixtures/bagit/** -text
+fixtures/openassetio/versions/** -text
+fixtures/openassetio/catalog-*.json text eol=lf

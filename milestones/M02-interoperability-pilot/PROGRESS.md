@@ -12,4 +12,6 @@ Implemented the [BagIt handoff profile](../../docs/specifications/bagit-handoff-
 
 Ran the full suite on Windows with Python 3.11.9, OpenEXR 3.5.4, and `bagit` 1.9.0. `uv run python -B -W error::DeprecationWarning -m unittest discover -s tests -v` passed all 30 tests. The added cases also cover a missing BagIt reader, invalid contract JSON, a fetch list outside the local profile, and a manifest path pointing at a sibling directory.
 
-Ran the [README demo](../../README.md#run-the-bagit-handoff-demo) twice and observed identical JSON. The reported manifest SHA-256 matched an independent calculation over the manifest bytes. Owner review of the pilot remains open.
+Ran the [README demo](../../README.md#run-the-bagit-handoff-demo) twice and observed identical JSON. The reported manifest SHA-256 matched an independent calculation over the manifest bytes.
+
+Rechecked commit `35f1d32` at the owner's request. All 30 tests passed again through `uv`, and the demo reproduced the package pass and delivery failure on frame 1002. The owner then asked to move on to M03.
