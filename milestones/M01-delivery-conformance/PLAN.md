@@ -6,4 +6,4 @@
 4. Add an HTML report derived from JSON evidence. Build a conventional Python comparison using the same inputs and assertions. Compare effort to change a requirement, reuse checks across deliveries, and explain failures.
 5. Record measured outcomes and have the owner review M01 against the [test plan](TEST_PLAN.md). Use the findings to decide which interfaces should survive into the interoperability pilot.
 
-[Progress](PROGRESS.md) records the state of each increment. Work on production integrations is outside M01.
+Steps 1–4 and the local verification in step 5 are complete. Owner review remains open. [Progress](PROGRESS.md) records the results. Work on production integrations is outside M01.

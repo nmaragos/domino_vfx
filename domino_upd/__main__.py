@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import sys
 
-from .delivery import ContractError, read_contract, validate
+from .delivery import read_contract, unique_object, validate
+from .html_report import render_html
 
 
 def main() -> int:
@@ -15,11 +16,20 @@ def main() -> int:
     validate_command = commands.add_parser("validate", help="Check a delivery against a contract")
     validate_command.add_argument("contract", type=Path)
     validate_command.add_argument("delivery_root", type=Path)
+    render_command = commands.add_parser("render-html", help="Render an existing JSON report as HTML")
+    render_command.add_argument("report", type=Path)
+    render_command.add_argument("output", type=Path)
     args = parser.parse_args()
 
     try:
+        if args.command == "render-html":
+            if args.report.resolve() == args.output.resolve():
+                raise ValueError("Report input and HTML output must be distinct files")
+            report_data = json.loads(args.report.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+            args.output.write_text(render_html(report_data), encoding="utf-8")
+            return 0
         report = validate(read_contract(args.contract), args.delivery_root)
-    except (ContractError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"upd: {exc}", file=sys.stderr)
         return 2
 

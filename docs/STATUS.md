@@ -7,10 +7,10 @@ Updated 2026-11-15.
 | State | Work |
 | --- | --- |
 | Established | Charter, roadmap, architecture, implementation-first ADR, source-backed standards matrix, and interoperability scenarios. |
-| Implemented and verified | The 0.1 local Python CLI reads a versioned JSON contract, checks required file paths and SHA-256 digests, and returns structured pass, fail, or review evidence. All 11 synthetic tests passed on Windows with Python 3.11.9 and 3.14.7. The checked-in sample returned pass with exit 0. |
-| Planned | Synthetic OpenEXR sequences, frame and header checks, color metadata and dependencies, HTML evidence, and a conventional Python comparison. |
-| Acceptance | The first increment meets R01–R04 in local tests. Full M01 acceptance remains pending R05–R07 and owner review. |
+| Implemented and verified | Contract 0.1 checks required files and SHA-256. Contract 0.2 adds synthetic OpenEXR frame coverage, header checks, declared dependencies, and HTML rendering from JSON evidence. All 23 tests passed on Windows with Python 3.11.9 and the EXR dependencies installed. Both validators agreed across five synthetic scenarios. |
+| Acceptance | R01–R07 have local evidence. Owner review is pending. |
+| Planned | The M02 interoperability pilot remains gated on M01 owner review and selection of a source format to exercise. |
 
-Resume with a tiny synthetic EXR sequence and a single frame-coverage check. Demonstrate a missing-frame failure before adding metadata checks. The EXR inspection library and fixture-generation approach remain open design decisions.
+Review the sample HTML report and the missing-frame and digest failures using the [README](../README.md). The [M01 progress log](../milestones/M01-delivery-conformance/PROGRESS.md) records the comparison results and scope limits.
 
-See the [0.1 specification](specifications/delivery-conformance-0.1.md) for current behavior and [M01 progress](../milestones/M01-delivery-conformance/PROGRESS.md) for executed commands and results.
+See the [0.2 specification](specifications/delivery-conformance-0.2.md) for the current EXR delivery profile.

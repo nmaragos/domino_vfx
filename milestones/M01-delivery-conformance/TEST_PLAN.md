@@ -1,10 +1,14 @@
 # M01 test plan
 
 Run from the repository root on Python 3.11 or newer. All inputs are synthetic and local.
+Install [requirements-exr.txt](../../requirements-exr.txt) for the full suite. Tests that open EXR files skip when the library is absent.
 
 ```sh
 python -m unittest discover -s tests -v
 python -m domino_upd validate fixtures/contract.json fixtures/delivery
+python -m domino_upd validate fixtures/exr/contract.json fixtures/exr/delivery > report.json
+python -m domino_upd render-html report.json report.html
+python tools/compare_delivery.py
 ```
 
 | Requirements | Method | Expected evidence |
@@ -14,8 +18,8 @@ python -m domino_upd validate fixtures/contract.json fixtures/delivery
 | R02 | Simulate symbolic-link and Windows reparse-point metadata without creating a privileged filesystem link. | Rejection before opening the artifact. |
 | R03 | Exercise pass, fail, and review, including mixed outcomes and repeated reads. | Exit codes 0, 1, and 3. Evidence in contract order and failure taking precedence over review. Stable report on unchanged inputs. |
 | R04 | Validate the repository fixture with the public CLI. | Expected pass, version, contract ID, path, and matching digest. |
-| R05 | Planned. Generate a tiny EXR sequence and vary one input property per fixture. | Specific evidence for gaps, incorrect headers, color metadata, and missing dependencies. |
-| R06 | Planned. Render representative pass, fail, and review reports to HTML. | Human-readable evidence and safe rendering of input text. |
-| R07 | Planned. Run both approaches against the same fixtures and change a delivery rule in each. | Comparable results and a recorded account of changed files, test changes, and diagnostic differences. |
+| R05 | Use the synthetic three-frame EXR delivery. Vary frame presence, width, channels, color tag, read validity, part count, and dependency digest. | Path-specific missing-frame evidence, header differences, review for unsupported or unreadable headers, and dependency checksum evidence. |
+| R06 | Render saved reports from both versions. Exercise status rendering, malformed evidence, escaped input, and a full EXR run via the CLI. | Standalone HTML with evidence and safe rendering of text. |
+| R07 | Run both approaches against the same delivery copies and extend the required frame range in each. | Matching statuses, exit codes, and per-path codes. Record the change surfaces and diagnostic differences. |
 
 Use temporary directories for adverse filesystem scenarios. Compare report fields and status semantics directly. Record the command, interpreter, and observed results in [progress](PROGRESS.md).

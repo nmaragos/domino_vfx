@@ -1,0 +1,29 @@
+{
+  "contract_version": "0.2",
+  "contract_id": "m01-synthetic-exr",
+  "artifacts": [
+    {
+      "path": "metadata/color.json",
+      "sha256": "798b741128597be85a36e121d91ce6ce3ca92c7277c8f8a266d48407bdab84a5"
+    }
+  ],
+  "sequences": [
+    {
+      "pattern": "images/shot.{frame}.exr",
+      "first_frame": 1001,
+      "last_frame": 1003,
+      "padding": 4,
+      "width": 4,
+      "height": 3,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "color_interop_id": "lin_rec709_scene",
+      "dependencies": [
+        "metadata/color.json"
+      ]
+    }
+  ]
+}

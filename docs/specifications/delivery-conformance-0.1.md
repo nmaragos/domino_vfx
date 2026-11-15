@@ -1,6 +1,6 @@
 # Delivery conformance 0.1
 
-This specification describes the implemented local file-integrity increment of the M01 Delivery Conformance Lab. The version strings identify exact formats. A reader encountering an unsupported version must reject it. Future format changes require an explicit version and compatibility decision.
+This specification describes the local file-integrity increment of the M01 Delivery Conformance Lab. The version strings identify exact formats. A reader selects the format by version and rejects unsupported versions. See [0.2](delivery-conformance-0.2.md) for EXR sequence validation.
 
 ## Delivery contract
 
