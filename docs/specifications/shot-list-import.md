@@ -1,0 +1,21 @@
+# Import a local shot list
+
+In **New delivery**, select **Import shot list CSV**, choose the file, and pick a shot. UPD fills in its name and expected frame range. Choose a show profile and delivery folder, then preview and run. **Enter shot manually** returns to typed shot details.
+
+## CSV format
+
+Save a comma-separated UTF-8 file with the columns `shot`, `first_frame`, and `last_frame`. Column order is flexible. A UTF-8 byte order mark and Windows line endings are supported.
+
+```csv
+shot,first_frame,last_frame
+shot,1001,1003
+shot_020,1010,1011
+```
+
+Shot names follow the [generated requirements rules](show-profile-requirements.md) and are unique within each list regardless of case. Frame numbers are non-negative whole numbers of up to eight digits. A range includes both endpoints and has at most 10,000 frames. The selected show profile's padding must fit those numbers. One import accepts up to 10,000 shots and 1 MiB. UPD rejects the whole import if a row is invalid and shows the CSV line when available.
+
+## Saved source
+
+UPD stores each validated list under `.domino-upd/shot-lists` inside the workspace. A revised file becomes another import, including when its filename stays the same. The selector numbers imports of the same filename in order.
+
+Preview and validation read the stored row using the import ID and shot name. A saved run retains the source filename, import ID, SHA-256 fingerprint of the original CSV bytes, and the selected shot and range. The raw CSV remains the source for the original file bytes. Opening a saved run shows the same row and generated contract after a revision is imported. **View shot list source** shows the import ID and fingerprint.

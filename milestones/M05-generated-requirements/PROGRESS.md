@@ -13,4 +13,4 @@ Ran `uv run --offline python -B -W error::DeprecationWarning -m unittest discove
 
 In Chrome, created one profile, selected both delivery folders, and ran both shots. Changing the shot cleared the old preview. After refreshing, opened each saved run and checked its displayed and downloaded requirements. The requirements-file workflow still passed the sample. The layout fit a 390-pixel viewport.
 
-Run the [sample and second shot](../../README.md#open-domino-upd) for owner review. The first profile workflow uses entered shot data and checks EXR sequence structure and headers.
+The first profile workflow uses entered shot data and checks EXR sequence structure and headers. The owner asked to move on and selected a local shot list for M06.

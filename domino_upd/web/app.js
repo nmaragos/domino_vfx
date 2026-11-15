@@ -10,6 +10,11 @@ const deliveryButton = byId("choose-delivery");
 const runButton = byId("run");
 const setupFeedback = byId("setup-feedback");
 const showProfile = byId("show-profile");
+const importShotListButton = byId("import-shot-list");
+const shotListFile = byId("shot-list-file");
+const shotListSelect = byId("shot-list");
+const shotListShot = byId("shot-list-shot");
+const shotListFeedback = byId("shot-list-feedback");
 const profileDialog = byId("profile-dialog");
 const profileForm = byId("profile-form");
 const profileFeedback = byId("profile-feedback");
@@ -61,6 +66,12 @@ let previewed = false;
 let loadingProfiles = true;
 let savingProfile = false;
 const profiles = new Map();
+let shotLists = [];
+let selectedShotList = null;
+let shotListRequest = 0;
+let loadingShotLists = true;
+let importingShotList = false;
+let manualShot = null;
 let running = false;
 let displayedRun = null;
 let reportRequest = 0;
@@ -133,7 +144,7 @@ function updateSetup() {
   byId("preview-controls").hidden = !generated;
   showPath("requirements-path", requirementsPath, "Choose a JSON file");
   showPath("delivery-path", deliveryPath, "Choose a folder");
-  const ready = generated ? previewed : requirementsPath !== null;
+  const ready = generated ? previewed && deliveryDetailsReady() : requirementsPath !== null;
   runButton.disabled = running || !ready || deliveryPath === null;
   runButton.textContent = running ? "Validating…" : "Run validation";
   previewButton.disabled = running || previewing || !deliveryDetailsReady();
@@ -141,14 +152,25 @@ function updateSetup() {
   sampleButton.disabled = running || (generated && loadingProfiles);
   requirementsButton.disabled = running;
   deliveryButton.disabled = running;
+  importShotListButton.disabled = loadingShotLists || importingShotList;
+  shotListSelect.disabled = importingShotList;
+  shotListShot.disabled = !selectedShotList || importingShotList;
 }
 
 function deliveryDetailsReady() {
+  if (shotListSelect.value) return Boolean(showProfile.value && selectedShotList && shotListShot.value);
   return Boolean(showProfile.value && shotInput.value.trim() && firstFrame.value && lastFrame.value
     && firstFrame.validity.valid && lastFrame.validity.valid);
 }
 
 function deliveryDetails() {
+  if (shotListSelect.value) {
+    return {
+      profile_id: showProfile.value,
+      shot_list_id: selectedShotList.id,
+      shot: shotListShot.value,
+    };
+  }
   return {
     profile_id: showProfile.value,
     shot: shotInput.value.trim(),
@@ -157,15 +179,124 @@ function deliveryDetails() {
   };
 }
 
-function renderProfiles(selected = showProfile.value) {
-  const options = [...profiles.values()].map((profile) => {
-    const option = element("option", "", profile.name);
-    option.value = profile.id;
-    return option;
+function option(label, value = "") {
+  const item = element("option", "", label);
+  item.value = value;
+  return item;
+}
+
+function renderShotLists(selected = shotListSelect.value) {
+  const options = document.createDocumentFragment();
+  const versions = new Map();
+  const numbered = [...shotLists].reverse().map((list) => {
+    const number = (versions.get(list.filename) ?? 0) + 1;
+    versions.set(list.filename, number);
+    return { list, number };
   });
-  const placeholder = element("option", "", "Choose a show profile");
-  placeholder.value = "";
-  showProfile.replaceChildren(placeholder, ...options);
+  for (const { list, number } of numbered.reverse()) {
+    const date = dateFormat.format(new Date(list.imported_at));
+    options.append(option(`${list.filename} · Import ${number} · ${date}`, list.id));
+  }
+  shotListSelect.replaceChildren(option("Choose an imported shot list"), options);
+  shotListSelect.value = selected;
+  byId("shot-list-picker").hidden = shotLists.length === 0;
+}
+
+async function loadShotLists() {
+  try {
+    const { lists } = await request("/api/shot-lists");
+    shotLists = lists;
+    renderShotLists();
+  } catch (error) {
+    feedback(shotListFeedback, error.message, true);
+  } finally {
+    loadingShotLists = false;
+    updateSetup();
+  }
+}
+
+function showShotFields() {
+  const fromList = Boolean(shotListSelect.value);
+  if (fromList && !manualShot) {
+    manualShot = { shot: shotInput.value, first_frame: firstFrame.value, last_frame: lastFrame.value };
+  }
+  if (fromList || manualShot) {
+    const selected = selectedShotList?.shots.find(({ shot }) => shot === shotListShot.value);
+    const values = fromList ? selected : manualShot;
+    shotInput.value = values?.shot ?? "";
+    firstFrame.value = values?.first_frame ?? "";
+    lastFrame.value = values?.last_frame ?? "";
+  }
+  for (const field of [shotInput, firstFrame, lastFrame]) {
+    field.readOnly = fromList;
+    field.required = !fromList;
+  }
+  if (!fromList) manualShot = null;
+}
+
+function showShotList(list, placeholder = "Choose a shot") {
+  selectedShotList = list;
+  const options = document.createDocumentFragment();
+  for (const row of list?.shots ?? []) {
+    options.append(option(`${row.shot} · ${row.first_frame}–${row.last_frame}`, row.shot));
+  }
+  shotListShot.replaceChildren(option(placeholder), options);
+  byId("shot-list-shot-picker").hidden = !shotListSelect.value;
+  showShotFields();
+  clearPreview();
+  feedback(setupFeedback);
+  updateSetup();
+}
+
+async function chooseShotList() {
+  const id = shotListSelect.value;
+  const token = ++shotListRequest;
+  showShotList(null, id ? "Loading shots…" : "Choose a shot");
+  feedback(shotListFeedback);
+  if (!id) return;
+  try {
+    const list = await request(`/api/shot-lists/${encodeURIComponent(id)}`);
+    if (token === shotListRequest) showShotList(list);
+  } catch (error) {
+    if (token !== shotListRequest) return;
+    showShotList(null, "Shots unavailable");
+    feedback(shotListFeedback, error.message, true);
+  }
+}
+
+async function importShotList(file) {
+  const token = shotListRequest;
+  importingShotList = true;
+  updateSetup();
+  feedback(shotListFeedback, `Importing ${file.name}…`);
+  try {
+    const list = await request(`/api/shot-lists?filename=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      headers: { "Content-Type": "text/csv" },
+      body: file,
+    });
+    if (!shotLists.some(({ id }) => id === list.id)) shotLists.unshift(list);
+    const useImported = token === shotListRequest && setupMode === "delivery" && !running;
+    importingShotList = false;
+    renderShotLists(useImported ? list.id : shotListSelect.value);
+    if (useImported) {
+      shotListRequest += 1;
+      showShotList(list);
+      shotListShot.focus();
+    }
+    const count = list.shots.length;
+    feedback(shotListFeedback, `Imported ${count} ${count === 1 ? "shot" : "shots"} from ${list.filename}.`);
+  } catch (error) {
+    feedback(shotListFeedback, error.message, true);
+  } finally {
+    importingShotList = false;
+    updateSetup();
+  }
+}
+
+function renderProfiles(selected = showProfile.value) {
+  const options = [...profiles.values()].map((profile) => option(profile.name, profile.id));
+  showProfile.replaceChildren(option("Choose a show profile"), ...options);
   showProfile.value = profiles.has(selected) ? selected : "";
 }
 
@@ -193,10 +324,16 @@ function clearPreview() {
   feedback(previewFeedback);
 }
 
-function expectedChecks(contract) {
+function expectedChecks(contract, shotSource) {
   const sequence = contract.sequences[0];
   const count = sequence.last_frame - sequence.first_frame + 1;
   const description = element("dl", "check-list");
+  if (shotSource?.type === "csv") {
+    description.append(
+      element("dt", "", "Shot list"), element("dd", "", shotSource.filename),
+      element("dt", "", "Shot"), element("dd", "", shotSource.shot),
+    );
+  }
   for (const [label, value] of [
     ["EXR files", sequence.pattern],
     ["Frames", `${sequence.first_frame}–${sequence.last_frame} (${count} ${count === 1 ? "frame" : "frames"})`],
@@ -218,9 +355,9 @@ async function previewRequirements() {
   updateSetup();
   feedback(previewFeedback, "Preparing the expected checks…");
   try {
-    const { contract } = await post("/api/requirements/preview", deliveryDetails());
+    const { contract, shot_source } = await post("/api/requirements/preview", deliveryDetails());
     if (token !== previewRequest) return;
-    byId("preview-content").append(expectedChecks(contract));
+    byId("preview-content").append(expectedChecks(contract, shot_source));
     previewPanel.hidden = false;
     previewed = true;
     feedback(previewFeedback, deliveryPath === null ? "Choose a delivery folder to run validation." : "");
@@ -316,6 +453,8 @@ sampleButton.addEventListener("click", () => {
       updateSetup();
       return;
     }
+    shotListSelect.value = "";
+    chooseShotList();
     showProfile.value = "sample-exr";
     shotInput.value = "shot";
     firstFrame.value = "1001";
@@ -332,10 +471,29 @@ setupModes.addEventListener("change", (event) => {
   feedback(setupFeedback);
   updateSetup();
 });
-deliveryFields.addEventListener("input", () => {
+deliveryFields.addEventListener("input", (event) => {
+  if (![showProfile, shotInput, firstFrame, lastFrame].includes(event.target)) return;
   clearPreview();
   feedback(setupFeedback);
   updateSetup();
+});
+importShotListButton.addEventListener("click", () => shotListFile.click());
+shotListFile.addEventListener("change", () => {
+  const [file] = shotListFile.files;
+  shotListFile.value = "";
+  if (file && !importingShotList) importShotList(file);
+});
+shotListSelect.addEventListener("change", chooseShotList);
+shotListShot.addEventListener("change", () => {
+  showShotFields();
+  clearPreview();
+  feedback(setupFeedback);
+  updateSetup();
+});
+byId("manual-shot").addEventListener("click", () => {
+  shotListSelect.value = "";
+  chooseShotList();
+  shotInput.focus();
 });
 previewButton.addEventListener("click", previewRequirements);
 
@@ -489,12 +647,28 @@ function reportOverview(record) {
   const paths = element("dl", "report-paths");
   const locations = [["Delivery", displayPath(record.delivery_path)]];
   if (!record.contract) locations.unshift(["Requirements", displayPath(record.contract_path)]);
+  if (record.shot_source?.type === "csv") {
+    const source = record.shot_source;
+    locations.push(["Shot list", source.filename], ["Shot frames", `${source.first_frame}–${source.last_frame}`]);
+  }
   for (const [label, location] of locations) {
     const row = element("div");
     row.append(element("dt", "", label), element("dd", "", location));
     paths.append(row);
   }
   overview.append(title, date, paths);
+  if (record.shot_source?.type === "csv") {
+    const details = element("details", "saved-requirements");
+    const identifiers = element("dl", "check-list");
+    identifiers.append(
+      element("dt", "", "Import ID"),
+      element("dd", "", record.shot_source.shot_list_id),
+      element("dt", "", "CSV fingerprint"),
+      element("dd", "", record.shot_source.sha256),
+    );
+    details.append(element("summary", "", "View shot list source"), identifiers);
+    overview.append(details);
+  }
   if (record.contract) {
     const requirements = element("details", "saved-requirements");
     const download = element("a", "button button-secondary", "Download requirements JSON");
@@ -655,4 +829,5 @@ function showReport(record) {
 
 updateSetup();
 loadProfiles();
+loadShotLists();
 refreshSavedRuns();

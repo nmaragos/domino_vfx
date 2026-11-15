@@ -1,6 +1,6 @@
 # Show profiles and generated requirements
 
-A show profile holds rules reused across shots. The operator supplies the shot name and expected first and last frames for each delivery. UPD previews the checks and generates an existing [0.2 contract](delivery-conformance-0.2.md) before validation.
+A show profile holds rules reused across shots. The operator supplies the shot name and expected first and last frames by entering them or choosing a row from an [imported shot list](shot-list-import.md). UPD previews the checks and generates an existing [0.2 contract](delivery-conformance-0.2.md) before validation.
 
 ## Profile fields
 

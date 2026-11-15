@@ -9,7 +9,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from .delivery import unique_object
 from .run_workspace import RunWorkspace
-from .show_requirements import SHOT_FIELDS
+from .shot_lists import MAX_CSV_BYTES
+from .show_requirements import IMPORTED_SHOT_FIELDS, SHOT_FIELDS
 
 
 ASSETS = {
@@ -18,6 +19,7 @@ ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
 RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|contract))?")
+SHOT_LIST_PATH = re.compile(r"/api/shot-lists/([0-9a-f]{32})")
 MAX_REQUEST_BYTES = 16_384
 
 
@@ -87,6 +89,13 @@ class LocalHandler(BaseHTTPRequestHandler):
         if path == "/api/profiles":
             self.reply_json(HTTPStatus.OK, {"profiles": workspace.list_profiles()})
             return
+        if path == "/api/shot-lists":
+            self.reply_json(HTTPStatus.OK, {"lists": workspace.list_shot_lists()})
+            return
+        shot_list = SHOT_LIST_PATH.fullmatch(path)
+        if shot_list:
+            self.reply_json(HTTPStatus.OK, workspace.load_shot_list(shot_list.group(1)))
+            return
         match = RUN_PATH.fullmatch(path)
         if match:
             run_id, export = match.groups()
@@ -102,32 +111,49 @@ class LocalHandler(BaseHTTPRequestHandler):
             return
         raise FileNotFoundError("Page not found.")
 
+    def read_body(self, limit: int, error: str) -> bytes:
+        length = int(self.headers.get("Content-Length", "0"))
+        if not 0 < length <= limit:
+            raise ValueError(error)
+        body = self.rfile.read(length)
+        if len(body) != length:
+            raise ValueError("The request ended before all data was received.")
+        return body
+
     def read_json(self) -> dict:
         if self.headers.get_content_type() != "application/json":
             raise ValueError("Send validation inputs as JSON.")
-        length = int(self.headers.get("Content-Length", "0"))
-        if not 0 < length <= MAX_REQUEST_BYTES:
-            raise ValueError("The validation request is empty or too large.")
-        body = json.loads(self.rfile.read(length).decode("utf-8"), object_pairs_hook=unique_object)
+        content = self.read_body(MAX_REQUEST_BYTES, "The validation request is empty or too large.")
+        body = json.loads(content.decode("utf-8"), object_pairs_hook=unique_object)
         if not isinstance(body, dict):
             raise ValueError("Enter valid inputs.")
         return body
 
     def post_resource(self):
         workspace = self.server.workspace
-        if self.path == "/api/profiles":
+        url = urlsplit(self.path)
+        if url.path == "/api/shot-lists":
+            filenames = parse_qs(url.query, keep_blank_values=True, max_num_fields=4).get("filename", [])
+            if len(filenames) != 1 or self.headers.get_content_type() != "text/csv":
+                raise ValueError("Choose a CSV shot list.")
+            content = self.read_body(MAX_CSV_BYTES, "Choose a non-empty CSV file up to 1 MiB.")
+            self.reply_json(HTTPStatus.CREATED, workspace.import_shot_list(filenames[0], content))
+        elif self.path == "/api/profiles":
             self.reply_json(HTTPStatus.CREATED, workspace.create_profile(self.read_json()))
         elif self.path == "/api/requirements/preview":
             body = self.read_json()
-            if body.keys() != SHOT_FIELDS:
+            if body.keys() not in (SHOT_FIELDS, IMPORTED_SHOT_FIELDS):
                 raise ValueError("Choose a show profile and enter the shot and frame range.")
-            _, contract, _ = workspace.prepare_requirements(body)
-            self.reply_json(HTTPStatus.OK, {"contract": contract})
+            _, contract, _, source = workspace.prepare_requirements(body)
+            response = {"contract": contract}
+            if source is not None:
+                response["shot_source"] = source
+            self.reply_json(HTTPStatus.OK, response)
         elif self.path == "/api/runs":
             body = self.read_json()
             if body.keys() == {"contract_path", "delivery_path"}:
                 record = workspace.run(body["contract_path"], body["delivery_path"])
-            elif body.keys() == SHOT_FIELDS | {"delivery_path"}:
+            elif body.keys() in (SHOT_FIELDS | {"delivery_path"}, IMPORTED_SHOT_FIELDS | {"delivery_path"}):
                 record = workspace.run_generated(body)
             else:
                 raise ValueError("Choose requirements and a delivery folder.")

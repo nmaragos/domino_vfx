@@ -20,4 +20,6 @@ The [local browser app](../specifications/local-browser-app.md) calls the same v
 
 For [generated requirements](../specifications/show-profile-requirements.md), the operator chooses a local show profile and supplies the shot and frame range. Preview and validation use the same contract generator. The generated 0.2 contract is stored with the run, and the validator uses its existing contract model.
 
+The [CSV import](../specifications/shot-list-import.md) stores validated shot rows within the workspace. In the imported-shot workflow, both preview and validation resolve the selected row by import ID and shot name. The run retains that source identity alongside the contract.
+
 The [0.2 specification](../specifications/delivery-conformance-0.2.md) defines the EXR profile, dependency links, and report. Version [0.1](../specifications/delivery-conformance-0.1.md) remains available for checksum-only contracts. Nuke and Houdini integrations can later invoke the same checks through adapters. The [research](../research/standards-matrix.md) and [interoperability gaps](../research/interoperability-gaps.md) identify candidate boundaries for those adapters.

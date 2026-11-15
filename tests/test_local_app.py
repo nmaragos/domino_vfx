@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+import hashlib
 from http.client import HTTPConnection
 from importlib.util import find_spec
 import json
@@ -51,7 +52,10 @@ class LocalBrowserAppTests(unittest.TestCase):
         try:
             headers = dict(headers or {})
             body = None
-            if payload is not None:
+            if isinstance(payload, bytes):
+                headers["Content-Type"] = "text/csv"
+                body = payload
+            elif payload is not None:
                 headers["Content-Type"] = "application/json"
                 body = json.dumps(payload).encode()
             connection.request(method, path, body, headers)
@@ -191,3 +195,59 @@ class LocalBrowserAppTests(unittest.TestCase):
                 status, contract, headers = self.request(server, "GET", path + "/contract")
                 self.assertEqual((status, contract), (200, run["contract"]))
                 self.assertIn("attachment", headers["Content-Disposition"])
+
+    def test_rejects_bad_imports_and_client_supplied_ranges_for_imported_shots(self):
+        valid = b"shot,first_frame,last_frame\nshot,1001,1003\n"
+        with self.server() as server:
+            self.assertEqual(self.request(server, "POST", "/api/shot-lists?filename=../shots.csv", valid)[0], 400)
+            invalid = b"shot,first_frame,last_frame\nshot,1003,1001\n"
+            self.assertEqual(self.request(server, "POST", "/api/shot-lists?filename=shots.csv", invalid)[0], 400)
+            self.assertEqual(self.request(server, "GET", "/api/shot-lists")[1], {"lists": []})
+
+            status, shot_list, _ = self.request(server, "POST", "/api/shot-lists?filename=shots.csv", valid)
+            self.assertEqual(status, 201)
+            inputs = {"profile_id": "sample-exr", "shot_list_id": shot_list["id"], "shot": "missing"}
+            self.assertEqual(self.request(server, "POST", "/api/requirements/preview", inputs)[0], 400)
+            forged = {**inputs, "shot": "shot", "first_frame": 1000, "last_frame": 1001}
+            self.assertEqual(self.request(server, "POST", "/api/requirements/preview", forged)[0], 400)
+            self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
+
+    @unittest.skipUnless(OPENEXR_INSTALLED, "install requirements-exr.txt")
+    def test_imported_shot_source_survives_an_updated_list_and_restart(self):
+        shutil.copytree(FIXTURES / "exr/delivery", self.root / "shot-one")
+        shutil.copytree(FIXTURES / "exr-second/delivery", self.root / "shot-two")
+        content = (FIXTURES / "shots.csv").read_bytes()
+        origin = "/api/shot-lists?filename=shots.csv"
+        runs = []
+        with self.server() as server:
+            status, shot_list, _ = self.request(server, "POST", origin, content)
+            self.assertEqual(status, 201)
+            self.assertEqual(shot_list["sha256"], hashlib.sha256(content).hexdigest())
+            for shot, first, last, folder in (("shot", 1001, 1003, "shot-one"), ("shot_020", 1010, 1011, "shot-two")):
+                inputs = {"profile_id": "sample-exr", "shot_list_id": shot_list["id"], "shot": shot}
+                status, preview, _ = self.request(server, "POST", "/api/requirements/preview", inputs)
+                self.assertEqual(status, 200)
+                sequence = preview["contract"]["sequences"][0]
+                self.assertEqual((sequence["first_frame"], sequence["last_frame"]), (first, last))
+                status, run, _ = self.request(server, "POST", "/api/runs", {**inputs, "delivery_path": folder})
+                self.assertEqual(status, 201)
+                self.assertEqual(run["report"]["status"], "pass")
+                self.assertEqual(run["contract"], preview["contract"])
+                self.assertEqual(run["shot_source"], {
+                    "type": "csv", "shot_list_id": shot_list["id"], "filename": "shots.csv",
+                    "sha256": shot_list["sha256"], "shot": shot, "first_frame": first, "last_frame": last,
+                })
+                runs.append(run)
+
+            revised = b"shot,first_frame,last_frame\nshot,1001,1002\n"
+            status, later, _ = self.request(server, "POST", origin, revised)
+            self.assertEqual(status, 201)
+            self.assertNotEqual(shot_list["id"], later["id"])
+            self.assertNotEqual(shot_list["sha256"], later["sha256"])
+
+        with self.server() as server:
+            summaries = self.request(server, "GET", "/api/shot-lists")[1]["lists"]
+            self.assertEqual([item["id"] for item in summaries], [later["id"], shot_list["id"]])
+            self.assertEqual(self.request(server, "GET", f"/api/shot-lists/{shot_list['id']}")[1], shot_list)
+            for run in runs:
+                self.assertEqual(self.request(server, "GET", f"/api/runs/{run['id']}")[1], run)

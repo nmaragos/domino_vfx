@@ -1,6 +1,6 @@
 # Local browser workflow
 
-An operator chooses a delivery folder inside one workspace. They can generate requirements from a [saved show profile](show-profile-requirements.md) and shot details or select an existing requirements JSON file. The app uses the [0.1](delivery-conformance-0.1.md) or [0.2](delivery-conformance-0.2.md) validator and shows the outcome with file and EXR frame evidence.
+An operator chooses a delivery folder inside one workspace. They can generate requirements from a [saved show profile](show-profile-requirements.md) and shot details or select an existing requirements JSON file. Shot details can come from manual entry or an [imported shot list](shot-list-import.md). The app uses the [0.1](delivery-conformance-0.1.md) or [0.2](delivery-conformance-0.2.md) validator and shows the outcome with file and EXR frame evidence.
 
 ## Workspace
 
@@ -12,7 +12,7 @@ The service is for one local operator. The browser communicates with the loopbac
 
 Each completed check, including a fail or review result, saves a JSON record in `.domino-upd` within the workspace. The record captures a run ID, creation time, selected paths, and the versioned validation report. An invalid request or a malformed requirements file returns an error before a run is saved. Opening a saved result displays its recorded evidence. Check changed files with a new run.
 
-Runs with generated requirements also retain the profile identifier and name, shot, and exact contract. Open **View saved requirements** to inspect or download it. Existing requirements-file runs continue to record the selected file path.
+Runs with generated requirements also retain the profile identifier and name, shot, and exact contract. Open **View saved requirements** to inspect or download it. Runs using an imported shot retain its CSV source and row. Existing requirements-file runs continue to record the selected file path.
 
 The application writes each report to a temporary file and renames it into history after the write completes. The JSON download contains the validator's evidence report and can be used with the existing report tools. File paths in the history and reports are relative to the workspace or delivery root.
 

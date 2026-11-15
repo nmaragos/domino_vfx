@@ -7,6 +7,7 @@ from .delivery import DeliveryContract, SEQUENCE_VERSION, parse_contract
 
 PROFILE_FIELDS = {"name", "pattern", "padding", "width", "height", "channels", "color_interop_id"}
 SHOT_FIELDS = {"profile_id", "shot", "first_frame", "last_frame"}
+IMPORTED_SHOT_FIELDS = {"profile_id", "shot_list_id", "shot"}
 SHOT_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
 SAMPLE_PROFILE = {
     "id": "sample-exr",

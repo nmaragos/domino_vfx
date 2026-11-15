@@ -8,12 +8,26 @@ import re
 from uuid import uuid4
 
 from .delivery import DeliveryContract, check_path, read_contract, validate
+from .shot_lists import parse_shot_list
 from .show_requirements import SAMPLE_PROFILE, build_contract, build_profile
 
 
 RUN_ID = re.compile(r"[0-9a-f]{32}")
 HISTORY_DIRECTORY = ".domino-upd"
 PROFILE_DIRECTORY = "profiles"
+SHOT_LIST_DIRECTORY = "shot-lists"
+
+
+def state_directory(parent: Path, name: str) -> Path:
+    directory = parent / name
+    directory.mkdir(exist_ok=True)
+    if check_path(parent, name, directory=True) is not None:
+        raise ValueError("Workspace state must use local directories.")
+    return directory
+
+
+def created_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
 def save_record(directory: Path, identifier: str, record: dict) -> None:
@@ -42,14 +56,9 @@ class RunWorkspace:
         self.root = root.resolve(strict=True)
         if not self.root.is_dir():
             raise ValueError("Choose a workspace directory.")
-        self.history = self.root / HISTORY_DIRECTORY
-        self.history.mkdir(exist_ok=True)
-        if check_path(self.root, HISTORY_DIRECTORY, directory=True) is not None:
-            raise ValueError("The workspace history must be a local directory.")
-        self.profiles = self.history / PROFILE_DIRECTORY
-        self.profiles.mkdir(exist_ok=True)
-        if check_path(self.history, PROFILE_DIRECTORY, directory=True) is not None:
-            raise ValueError("The show profile store must be a local directory.")
+        self.history = state_directory(self.root, HISTORY_DIRECTORY)
+        self.profiles = state_directory(self.history, PROFILE_DIRECTORY)
+        self.shot_lists = state_directory(self.history, SHOT_LIST_DIRECTORY)
 
     def select(self, relative: object, *, directory: bool) -> Path:
         if not isinstance(relative, str):
@@ -114,7 +123,47 @@ class RunWorkspace:
         ]
         return [SAMPLE_PROFILE, *sorted(profiles, key=lambda item: item["name"].casefold())]
 
-    def prepare_requirements(self, inputs: dict) -> tuple[dict, dict, DeliveryContract]:
+    def import_shot_list(self, filename: str, content: bytes) -> dict:
+        shot_list = parse_shot_list(filename, content)
+        identifier = uuid4().hex
+        record = {"id": identifier, "imported_at": created_now(), **shot_list}
+        save_record(self.shot_lists, identifier, record)
+        return record
+
+    def load_shot_list(self, identifier: str) -> dict:
+        return load_record(self.shot_lists, identifier, "Shot list")
+
+    def list_shot_lists(self) -> list[dict]:
+        summaries = []
+        for path in self.shot_lists.glob("*.json"):
+            if not RUN_ID.fullmatch(path.stem):
+                continue
+            record = self.load_shot_list(path.stem)
+            summaries.append({
+                "id": record["id"],
+                "filename": record["filename"],
+                "sha256": record["sha256"],
+                "imported_at": record["imported_at"],
+                "shot_count": len(record["shots"]),
+            })
+        return sorted(summaries, key=lambda item: (item["imported_at"], item["id"]), reverse=True)
+
+    def shot_source(self, identifier: object, shot: object) -> dict:
+        if not isinstance(identifier, str) or not isinstance(shot, str):
+            raise ValueError("Choose an imported shot list and a shot.")
+        shot_list = self.load_shot_list(identifier)
+        row = next((item for item in shot_list["shots"] if item["shot"] == shot), None)
+        if row is None:
+            raise ValueError("Choose a shot from the imported list.")
+        return {
+            "type": "csv",
+            "shot_list_id": identifier,
+            "filename": shot_list["filename"],
+            "sha256": shot_list["sha256"],
+            **row,
+        }
+
+    def prepare_requirements(self, inputs: dict) -> tuple[dict, dict, DeliveryContract, dict | None]:
         identifier = inputs["profile_id"]
         if not isinstance(identifier, str):
             raise ValueError("Choose a saved show profile.")
@@ -122,21 +171,26 @@ class RunWorkspace:
             profile = SAMPLE_PROFILE
         else:
             profile = load_record(self.profiles, identifier, "Show profile")
+        source = self.shot_source(inputs["shot_list_id"], inputs["shot"]) if "shot_list_id" in inputs else None
+        details = inputs if source is None else source
         requirements, contract = build_contract(
-            profile, inputs["shot"], inputs["first_frame"], inputs["last_frame"],
+            profile, details["shot"], details["first_frame"], details["last_frame"],
         )
-        return profile, requirements, contract
+        return profile, requirements, contract, source
 
     def run_generated(self, inputs: dict) -> dict:
-        profile, requirements, contract = self.prepare_requirements(inputs)
+        profile, requirements, contract, source = self.prepare_requirements(inputs)
         delivery_root = self.select(inputs["delivery_path"], directory=True)
-        return self.record_run(contract, delivery_root, {
+        metadata = {
             "contract_path": None,
             "contract": requirements,
             "profile_id": profile["id"],
             "profile_name": profile["name"],
             "shot": inputs["shot"],
-        })
+        }
+        if source is not None:
+            metadata["shot_source"] = source
+        return self.record_run(contract, delivery_root, metadata)
 
     def record_run(self, contract: DeliveryContract, delivery_root: Path, inputs: dict) -> dict:
         report = validate(contract, delivery_root)
@@ -144,7 +198,7 @@ class RunWorkspace:
         delivery_relative = delivery_root.relative_to(self.root).as_posix()
         record = {
             "id": run_id,
-            "created_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
+            "created_at": created_now(),
             "delivery_path": "" if delivery_relative == "." else delivery_relative,
             "report": asdict(report),
             **inputs,

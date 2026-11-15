@@ -1,0 +1,12 @@
+# M06 progress
+
+## 2026-11-15 · Local shot list import
+
+Added the [CSV import workflow](../../docs/specifications/shot-list-import.md) in **New delivery**. Choosing an imported shot fills its name and both frame endpoints. Preview and validation use that stored row with the selected show profile. Each run retains the CSV import ID, filename, fingerprint, selected row, and the exact contract.
+
+| Check | Observed result |
+| --- | --- |
+| `uv run --offline python -B -W error::DeprecationWarning -m unittest discover -s tests` | 48 tests passed on Windows. The added tests cover UTF-8 BOM and Windows line endings, duplicate and malformed rows, both imported sample shots, and retention of the original source after a revised import and service restart. |
+| Chrome on a temporary workspace | Imported the bundled CSV and both shot selections passed. A revised file with the same name provided a new range. Reopening the earlier result after refresh showed its original range and matching file fingerprint. The manual draft was available again after exiting shot-list mode. The report fit a 390-pixel viewport. |
+
+See the [README walkthrough](../../README.md#pick-a-shot-from-a-csv) for owner review. The source in this increment is a local UTF-8 CSV.

@@ -53,6 +53,24 @@
                   </select>
                   <p class="feedback" id="profiles-feedback" role="status"></p>
                 </div>
+                <div class="shot-list-fields" role="group" aria-labelledby="shot-source-label">
+                  <div class="field-heading">
+                    <span class="input-label" id="shot-source-label">Shot data</span>
+                    <button class="button button-text" id="import-shot-list" type="button" aria-describedby="shot-list-help" disabled>Import shot list CSV</button>
+                    <input id="shot-list-file" type="file" accept=".csv,text/csv" hidden>
+                  </div>
+                  <p class="field-help" id="shot-list-help">Use CSV columns <code>shot</code>, <code>first_frame</code>, and <code>last_frame</code>.</p>
+                  <div class="input-group" id="shot-list-picker" hidden>
+                    <label class="input-label" for="shot-list">Imported shot list</label>
+                    <select id="shot-list"></select>
+                  </div>
+                  <div class="input-group" id="shot-list-shot-picker" hidden>
+                    <label class="input-label" for="shot-list-shot">Shot from list</label>
+                    <select id="shot-list-shot"></select>
+                    <button class="button button-text" id="manual-shot" type="button">Enter shot manually</button>
+                  </div>
+                  <p class="feedback" id="shot-list-feedback" role="status"></p>
+                </div>
                 <div class="input-group">
                   <label class="input-label" for="shot">Shot</label>
                   <input id="shot" required>
