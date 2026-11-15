@@ -27,11 +27,11 @@ The requirements file and delivery stay on your machine. Results are saved under
 
 Choose **Load sample**, then **Import shot list CSV**. Open the bundled [shots.csv](fixtures/shots.csv) from the `fixtures` folder. Choose **shot** from the list. UPD fills frames 1001–1003. Choose **Preview checks**, then **Run validation**.
 
-To use the same list for the second sample, choose **shot_020** and browse to `fixtures/exr-second/delivery`. Its imported range is 1010–1011. Each result shows the imported filename and range under **Saved runs**. Expand **View shot list source** for the import ID and file fingerprint. The [shot list format](docs/specifications/shot-list-import.md) describes how to prepare your own CSV.
+For the second sample, choose **shot_020** and keep the same delivery folder. Its imported range is 1010–1011. Preview and run again. Each result shows the imported filename and range under **Saved runs**. Expand **View shot list source** for the import ID and file fingerprint. The [shot list format](docs/specifications/shot-list-import.md) describes how to prepare your own CSV.
 
 ### Reuse the sample profile for a second shot
 
-After running the sample, keep **Sample EXR profile** and enter shot `shot_020`, first frame `1010`, and last frame `1011`. Browse to `fixtures/exr-second/delivery`, preview, and run. Both results should pass. Open each saved result to compare its requirements. These generated requirements cover frame coverage and EXR headers. The [show profiles specification](docs/specifications/show-profile-requirements.md) defines the fields and generated contract.
+After running the sample, keep **Sample EXR profile** and the same delivery folder. Enter shot `shot_020`, first frame `1010`, and last frame `1011`. Preview and run. Both results should pass. Open each saved result to compare its requirements. These generated requirements cover frame coverage and EXR headers. The [show profiles specification](docs/specifications/show-profile-requirements.md) defines the fields and generated contract.
 
 ## Run the file-integrity demo
 

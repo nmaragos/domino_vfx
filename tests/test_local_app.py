@@ -214,8 +214,7 @@ class LocalBrowserAppTests(unittest.TestCase):
 
     @unittest.skipUnless(OPENEXR_INSTALLED, "install requirements-exr.txt")
     def test_imported_shot_source_survives_an_updated_list_and_restart(self):
-        shutil.copytree(FIXTURES / "exr/delivery", self.root / "shot-one")
-        shutil.copytree(FIXTURES / "exr-second/delivery", self.root / "shot-two")
+        shutil.copytree(FIXTURES / "exr/delivery", self.root / "sample-delivery")
         content = (FIXTURES / "shots.csv").read_bytes()
         origin = "/api/shot-lists?filename=shots.csv"
         runs = []
@@ -223,13 +222,15 @@ class LocalBrowserAppTests(unittest.TestCase):
             status, shot_list, _ = self.request(server, "POST", origin, content)
             self.assertEqual(status, 201)
             self.assertEqual(shot_list["sha256"], hashlib.sha256(content).hexdigest())
-            for shot, first, last, folder in (("shot", 1001, 1003, "shot-one"), ("shot_020", 1010, 1011, "shot-two")):
+            for shot, first, last in (("shot", 1001, 1003), ("shot_020", 1010, 1011)):
                 inputs = {"profile_id": "sample-exr", "shot_list_id": shot_list["id"], "shot": shot}
                 status, preview, _ = self.request(server, "POST", "/api/requirements/preview", inputs)
                 self.assertEqual(status, 200)
                 sequence = preview["contract"]["sequences"][0]
                 self.assertEqual((sequence["first_frame"], sequence["last_frame"]), (first, last))
-                status, run, _ = self.request(server, "POST", "/api/runs", {**inputs, "delivery_path": folder})
+                status, run, _ = self.request(
+                    server, "POST", "/api/runs", {**inputs, "delivery_path": "sample-delivery"}
+                )
                 self.assertEqual(status, 201)
                 self.assertEqual(run["report"]["status"], "pass")
                 self.assertEqual(run["contract"], preview["contract"])

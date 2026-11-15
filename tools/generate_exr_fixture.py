@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import shutil
 
 import numpy as np
 import OpenEXR
@@ -34,6 +35,13 @@ def main() -> None:
         }
         output = OpenEXR.File([OpenEXR.Part(header, pixels)])
         output.write(str(path))
+
+    for frame, original in ((1010, 1001), (1011, 1002)):
+        name = f"shot_020.{frame}.exr"
+        source = DELIVERY / "images" / f"shot.{original}.exr"
+        for images in (DELIVERY / "images", ROOT / "fixtures/exr-second/delivery/images"):
+            images.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, images / name)
 
     contract = {
         "contract_version": "0.2",

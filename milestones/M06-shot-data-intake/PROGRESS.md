@@ -10,3 +10,5 @@ Added the [CSV import workflow](../../docs/specifications/shot-list-import.md) i
 | Chrome on a temporary workspace | Imported the bundled CSV and both shot selections passed. A revised file with the same name provided a new range. Reopening the earlier result after refresh showed its original range and matching file fingerprint. The manual draft was available again after exiting shot-list mode. The report fit a 390-pixel viewport. |
 
 See the [README walkthrough](../../README.md#pick-a-shot-from-a-csv) for owner review. The source in this increment is a local UTF-8 CSV.
+
+During owner review, selecting `shot_020` with the original **Load sample** folder produced two missing frames. Added the second shot to that default delivery. Both imported shots now pass using the same folder, and the browser API regression checks that exact sequence.
