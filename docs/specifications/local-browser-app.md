@@ -14,6 +14,8 @@ Each completed check, including a fail or review result, saves a JSON record in 
 
 Runs with generated requirements also retain the profile identifier and name, shot, and exact contract. Open **View saved requirements** to inspect or download it. Runs using an imported shot retain its CSV source and row. Existing requirements-file runs continue to record the selected file path.
 
+**Load run inputs** restores the selected folder and requirements inputs to the form. For an imported shot this includes the original list version, even when a revised CSV is available. For requirements-file runs it selects the recorded file path. The next validation reads the chosen folder and saves a separate run.
+
 The application writes each report to a temporary file and renames it into history after the write completes. The JSON download contains the validator's evidence report and can be used with the existing report tools. File paths in the history and reports are relative to the workspace or delivery root.
 
 ## Interface boundary

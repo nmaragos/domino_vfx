@@ -21,6 +21,8 @@ Open [Domino UPD](http://127.0.0.1:8765) while the command is running. Choose **
 
 For your own deliveries, use **New profile** to save a show's EXR rules. On **New delivery**, select the profile, enter the shot and first and last frames, choose the delivery folder, and select **Preview checks** before running. If your team already has a UPD contract on disk, choose **Requirements file**.
 
+To correct a failed delivery, open it under **Saved runs** and choose **Load run inputs**. Review or change the delivery folder, then run validation again. For generated requirements, preview the checks before running.
+
 The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
 
 ### Pick a shot from a CSV

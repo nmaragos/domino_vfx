@@ -123,7 +123,10 @@
         <section class="panel report-panel" aria-labelledby="report-title" id="report-panel">
           <div class="panel-header report-header">
             <h2 id="report-title" tabindex="-1">Validation report</h2>
-            <a class="button button-secondary" id="download-report" hidden>Download JSON</a>
+            <div class="report-actions">
+              <button class="button button-secondary" id="load-run-inputs" type="button" hidden>Load run inputs</button>
+              <a class="button button-secondary" id="download-report" hidden>Download JSON</a>
+            </div>
           </div>
           <div id="report-content" class="report-content">
             <div class="empty-state">

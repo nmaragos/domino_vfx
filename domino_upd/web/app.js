@@ -31,6 +31,7 @@ const reportTitle = byId("report-title");
 const reportContent = byId("report-content");
 const reportFeedback = byId("report-feedback");
 const downloadReport = byId("download-report");
+const loadRunInputs = byId("load-run-inputs");
 const picker = byId("picker");
 const pickerTitle = byId("picker-title");
 const pickerUp = byId("picker-up");
@@ -73,6 +74,7 @@ let loadingShotLists = true;
 let importingShotList = false;
 let manualShot = null;
 let running = false;
+let loadingRunInputs = false;
 let displayedRun = null;
 let reportRequest = 0;
 let historyRequest = 0;
@@ -137,21 +139,23 @@ function showPath(id, path, placeholder) {
 
 function updateSetup() {
   const generated = setupMode === "delivery";
+  const busy = running || loadingRunInputs;
   deliveryFields.hidden = !generated;
-  deliveryFields.disabled = !generated || running;
-  setupModes.disabled = running;
+  deliveryFields.disabled = !generated || busy;
+  setupModes.disabled = busy;
   byId("requirements-fields").hidden = generated;
   byId("preview-controls").hidden = !generated;
   showPath("requirements-path", requirementsPath, "Choose a JSON file");
   showPath("delivery-path", deliveryPath, "Choose a folder");
   const ready = generated ? previewed && deliveryDetailsReady() : requirementsPath !== null;
-  runButton.disabled = running || !ready || deliveryPath === null;
+  runButton.disabled = busy || !ready || deliveryPath === null;
   runButton.textContent = running ? "Validating…" : "Run validation";
-  previewButton.disabled = running || previewing || !deliveryDetailsReady();
+  previewButton.disabled = busy || previewing || !deliveryDetailsReady();
   previewButton.textContent = previewing ? "Loading checks…" : "Preview checks";
-  sampleButton.disabled = running || (generated && loadingProfiles);
-  requirementsButton.disabled = running;
-  deliveryButton.disabled = running;
+  sampleButton.disabled = busy || (generated && loadingProfiles);
+  requirementsButton.disabled = busy;
+  deliveryButton.disabled = busy;
+  loadRunInputs.disabled = busy || loadingProfiles || loadingShotLists || importingShotList;
   importShotListButton.disabled = loadingShotLists || importingShotList;
   shotListSelect.disabled = importingShotList;
   shotListShot.disabled = !selectedShotList || importingShotList;
@@ -573,7 +577,7 @@ function timestamp(value, className) {
 
 function highlightSavedRun() {
   for (const button of historyList.querySelectorAll("button")) {
-    button.setAttribute("aria-current", String(button.dataset.runId === displayedRun));
+    button.setAttribute("aria-current", String(button.dataset.runId === displayedRun?.id));
   }
 }
 
@@ -616,6 +620,55 @@ async function openSavedRun(id) {
     feedback(historyState, error.message, true);
   }
 }
+
+loadRunInputs.addEventListener("click", async () => {
+  if (!displayedRun || loadRunInputs.disabled) return;
+  const record = displayedRun;
+  loadingRunInputs = true;
+  updateSetup();
+  try {
+    const source = record.shot_source;
+    const list = source ? await request(`/api/shot-lists/${encodeURIComponent(source.shot_list_id)}`) : null;
+    if (displayedRun !== record) return;
+    if (record.contract && !profiles.has(record.profile_id)) {
+      throw new Error("The saved show profile is unavailable.");
+    }
+    if (source && !list.shots.some(({ shot }) => shot === source.shot)) {
+      throw new Error("The saved shot is unavailable in the imported list.");
+    }
+
+    shotListRequest += 1;
+    shotListSelect.value = "";
+    showShotList(null);
+    feedback(shotListFeedback);
+    deliveryPath = record.delivery_path;
+    requirementsPath = record.contract_path;
+    setupMode = record.contract ? "delivery" : "file";
+    setupModes.querySelector(`input[value="${setupMode}"]`).checked = true;
+    if (record.contract) {
+      const sequence = record.contract.sequences[0];
+      showProfile.value = record.profile_id;
+      shotInput.value = record.shot;
+      firstFrame.value = sequence.first_frame;
+      lastFrame.value = sequence.last_frame;
+    }
+    if (list) {
+      if (!shotLists.some(({ id }) => id === list.id)) shotLists.push(list);
+      renderShotLists(list.id);
+      showShotList(list);
+      shotListShot.value = source.shot;
+      showShotFields();
+    }
+    clearPreview();
+    feedback(setupFeedback, "Inputs loaded. Review the delivery folder before running.");
+  } catch (error) {
+    feedback(setupFeedback, error.message, true);
+  } finally {
+    loadingRunInputs = false;
+    updateSetup();
+    if (displayedRun === record) deliveryButton.focus();
+  }
+});
 
 setupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -819,9 +872,10 @@ function showReport(record) {
     sections.append(section);
   }
   reportContent.replaceChildren(sections);
-  displayedRun = record.id;
+  displayedRun = record;
   downloadReport.href = `/api/runs/${encodeURIComponent(record.id)}/download`;
   downloadReport.hidden = false;
+  loadRunInputs.hidden = false;
   highlightSavedRun();
   reportTitle.focus();
   feedback(reportFeedback, `${record.report.contract_id} · ${statusNames[record.report.status]}`);
