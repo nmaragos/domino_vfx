@@ -12,11 +12,17 @@ The service is for one local operator. The browser communicates with the loopbac
 
 Each completed check, including a fail or review result, saves a JSON record in `.domino-upd` within the workspace. The record captures a run ID, creation time, selected paths, and the versioned validation report. An invalid request or a malformed requirements file returns an error before a run is saved. Opening a saved result displays its recorded evidence. Check changed files with a new run.
 
-Runs with generated requirements also retain the profile identifier and name, shot, and exact contract. Open **View saved requirements** to inspect or download it. Runs using an imported shot retain its CSV source and row. Existing requirements-file runs continue to record the selected file path.
+Runs with generated requirements also retain the profile identifier and name, shot, and exact contract. Runs using an imported shot retain its CSV source and row. New requirements-file runs save the original UTF-8 file bytes and their SHA-256 fingerprint with the selected path. Open **View saved requirements** to inspect or download the saved copy. Earlier requirements-file runs retain the recorded path.
 
 **Load run inputs** restores the selected folder and requirements inputs to the form. For an imported shot this includes the original list version, even when a revised CSV is available. For requirements-file runs it selects the recorded file path. The next validation reads the chosen folder and saves a separate run.
 
-The application writes each report to a temporary file and renames it into history after the write completes. The JSON download contains the validator's evidence report and can be used with the existing report tools. File paths in the history and reports are relative to the workspace or delivery root.
+The application writes each report to a temporary file and renames it into history after the write completes. Search and status filters narrow the runs displayed in the browser. The JSON and standalone HTML downloads use saved evidence. File paths in the history and reports are relative to the workspace or delivery root.
+
+## Batch validation
+
+Select one imported shot list, show profile, and shared delivery folder. **Validate multiple shots** opens the shot selection dialog. The browser starts one validation at a time. Each completed validation saves an individual run with its imported source and generated contract. A request error appears on its row, and the browser continues to the next selected shot.
+
+**Stop after current shot** waits for the active request, then ends the queue. The dialog shows outcomes while open. If the tab closes, reopen **Saved runs** to find validations that already saved a result.
 
 ## Interface boundary
 

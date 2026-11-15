@@ -201,8 +201,11 @@ def read_sequences(entries: object, artifact_paths: set[str]) -> tuple[SequenceR
 
 
 def read_contract(path: Path) -> DeliveryContract:
-    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-    return parse_contract(data)
+    return parse_contract_text(path.read_text(encoding="utf-8"))
+
+
+def parse_contract_text(text: str) -> DeliveryContract:
+    return parse_contract(json.loads(text, object_pairs_hook=unique_object))
 
 
 def parse_contract(data: object) -> DeliveryContract:

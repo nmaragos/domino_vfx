@@ -1,5 +1,7 @@
 "use strict";
 
+import { openBatchDialog } from "./batch.js";
+
 const byId = (id) => document.getElementById(id);
 const setupForm = byId("setup-form");
 const setupModes = byId("setup-modes");
@@ -8,6 +10,7 @@ const sampleButton = byId("load-sample");
 const requirementsButton = byId("choose-requirements");
 const deliveryButton = byId("choose-delivery");
 const runButton = byId("run");
+const batchButton = byId("batch-run");
 const setupFeedback = byId("setup-feedback");
 const showProfile = byId("show-profile");
 const importShotListButton = byId("import-shot-list");
@@ -27,10 +30,13 @@ const previewPanel = byId("requirements-preview");
 const previewFeedback = byId("preview-feedback");
 const historyList = byId("history-list");
 const historyState = byId("history-state");
+const historySearch = byId("history-search");
+const historyStatus = byId("history-status");
 const reportTitle = byId("report-title");
 const reportContent = byId("report-content");
 const reportFeedback = byId("report-feedback");
 const downloadReport = byId("download-report");
+const downloadHtmlReport = byId("download-html-report");
 const loadRunInputs = byId("load-run-inputs");
 const picker = byId("picker");
 const pickerTitle = byId("picker-title");
@@ -78,6 +84,7 @@ let loadingRunInputs = false;
 let displayedRun = null;
 let reportRequest = 0;
 let historyRequest = 0;
+let savedRuns = [];
 let pickerMode = null;
 let browseRequest = 0;
 let currentFolder = null;
@@ -150,6 +157,8 @@ function updateSetup() {
   const ready = generated ? previewed && deliveryDetailsReady() : requirementsPath !== null;
   runButton.disabled = busy || !ready || deliveryPath === null;
   runButton.textContent = running ? "Validating…" : "Run validation";
+  batchButton.hidden = !generated || !selectedShotList;
+  batchButton.disabled = busy || !showProfile.value || deliveryPath === null;
   previewButton.disabled = busy || previewing || !deliveryDetailsReady();
   previewButton.textContent = previewing ? "Loading checks…" : "Preview checks";
   sampleButton.disabled = busy || (generated && loadingProfiles);
@@ -604,27 +613,43 @@ function highlightSavedRun() {
   }
 }
 
+function renderSavedRuns() {
+  const query = historySearch.value.trim().toLowerCase();
+  const status = historyStatus.value;
+  const visible = savedRuns.filter((run) => {
+    if (status && run.status !== status) return false;
+    return [run.shot, run.profile_name, run.contract_id, run.delivery_path, run.contract_path]
+      .some(value => value?.toLowerCase().includes(query));
+  });
+  const items = visible.map((run) => {
+    const button = element("button", "history-button");
+    button.type = "button";
+    button.dataset.runId = run.id;
+    const label = element("span");
+    const name = run.profile_name ? `${run.shot} · ${run.profile_name}` : run.contract_id;
+    label.append(element("span", "history-name", name), timestamp(run.created_at, "history-time"));
+    button.append(label, statusPill(run.status));
+    button.addEventListener("click", () => openSavedRun(run.id));
+    const item = element("li");
+    item.append(button);
+    return item;
+  });
+  historyList.replaceChildren(...items);
+  byId("history-filters").hidden = !savedRuns.length;
+  feedback(historyState, visible.length ? "" : (savedRuns.length ? "No runs match these filters." : "No saved runs yet."));
+  highlightSavedRun();
+}
+
+historySearch.addEventListener("input", renderSavedRuns);
+historyStatus.addEventListener("change", renderSavedRuns);
+
 async function refreshSavedRuns() {
   const token = ++historyRequest;
   try {
     const { runs } = await request("/api/runs");
     if (token !== historyRequest) return;
-    const items = runs.map((run) => {
-      const button = element("button", "history-button");
-      button.type = "button";
-      button.dataset.runId = run.id;
-      const label = element("span");
-      const name = run.profile_name ? `${run.shot} · ${run.profile_name}` : run.contract_id;
-      label.append(element("span", "history-name", name), timestamp(run.created_at, "history-time"));
-      button.append(label, statusPill(run.status));
-      button.addEventListener("click", () => openSavedRun(run.id));
-      const item = element("li");
-      item.append(button);
-      return item;
-    });
-    historyList.replaceChildren(...items);
-    feedback(historyState, runs.length ? "" : "No saved runs yet.");
-    highlightSavedRun();
+    savedRuns = runs;
+    renderSavedRuns();
   } catch (error) {
     if (token === historyRequest) feedback(historyState, error.message, true);
   }
@@ -643,6 +668,27 @@ async function openSavedRun(id) {
     feedback(historyState, error.message, true);
   }
 }
+
+batchButton.addEventListener("click", () => {
+  if (batchButton.disabled || batchButton.hidden) return;
+  const profile = profiles.get(showProfile.value);
+  const list = selectedShotList;
+  const folder = deliveryPath;
+  openBatchDialog({
+    profileName: profile.name,
+    fileName: list.filename,
+    deliveryLabel: displayPath(folder),
+    shots: list.shots,
+    submit: shot => post("/api/runs", {
+      profile_id: profile.id,
+      shot_list_id: list.id,
+      shot,
+      delivery_path: folder,
+    }),
+    showRun: openSavedRun,
+    onComplete: refreshSavedRuns,
+  });
+});
 
 loadRunInputs.addEventListener("click", async () => {
   if (!displayedRun || loadRunInputs.disabled) return;
@@ -745,19 +791,25 @@ function reportOverview(record) {
     details.append(element("summary", "", "View shot list source"), identifiers);
     overview.append(details);
   }
-  if (record.contract) {
+  if (record.contract || typeof record.requirements_text === "string") {
     const requirements = element("details", "saved-requirements");
     const download = element("a", "button button-secondary", "Download requirements JSON");
     download.href = `/api/runs/${encodeURIComponent(record.id)}/contract`;
-    const json = element("pre", "saved-requirements-json", JSON.stringify(record.contract, null, 2));
+    const content = record.contract ? JSON.stringify(record.contract, null, 2) : record.requirements_text;
+    const json = element("pre", "saved-requirements-json", content);
     json.tabIndex = 0;
     json.setAttribute("aria-label", "Saved requirements JSON");
-    requirements.append(
-      element("summary", "", "View saved requirements"),
-      expectedChecks(record.contract),
-      json,
-      download,
-    );
+    requirements.append(element("summary", "", "View saved requirements"));
+    if (record.contract) requirements.append(expectedChecks(record.contract));
+    if (record.requirements_sha256) {
+      const details = element("dl", "check-list");
+      details.append(
+        element("dt", "", "File fingerprint"),
+        element("dd", "", record.requirements_sha256),
+      );
+      requirements.append(details);
+    }
+    requirements.append(json, download);
     overview.append(requirements);
   }
   return overview;
@@ -898,6 +950,8 @@ function showReport(record) {
   displayedRun = record;
   downloadReport.href = `/api/runs/${encodeURIComponent(record.id)}/download`;
   downloadReport.hidden = false;
+  downloadHtmlReport.href = `/api/runs/${encodeURIComponent(record.id)}/html`;
+  downloadHtmlReport.hidden = false;
   loadRunInputs.hidden = false;
   highlightSavedRun();
   reportTitle.focus();

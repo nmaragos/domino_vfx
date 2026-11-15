@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light">
     <title>Delivery validation · Domino UPD</title>
     <link rel="stylesheet" href="/styles.css">
-    <script src="/app.js" defer></script>
+    <script src="/app.js" type="module"></script>
   </head>
   <body>
     <header class="masthead">
@@ -110,11 +110,23 @@
                 </section>
               </div>
               <button class="button button-primary run-button" id="run" type="submit" disabled>Run validation</button>
+              <button class="button button-secondary run-button" id="batch-run" type="button" hidden>Validate multiple shots</button>
             </form>
           </section>
           <section class="panel history-panel" aria-labelledby="history-title">
             <div class="panel-header">
               <h2 id="history-title">Saved runs</h2>
+            </div>
+            <div class="history-filters" id="history-filters" hidden>
+              <label class="visually-hidden" for="history-search">Search saved runs</label>
+              <input type="search" id="history-search" placeholder="Find a shot or delivery">
+              <label class="visually-hidden" for="history-status">Filter saved runs by result</label>
+              <select id="history-status">
+                <option value="">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="review">Needs review</option>
+              </select>
             </div>
             <p class="muted history-state" id="history-state" role="status">Loading saved runs…</p>
             <ul class="history-list" id="history-list" aria-label="Saved runs"></ul>
@@ -126,6 +138,7 @@
             <div class="report-actions">
               <button class="button button-secondary" id="load-run-inputs" type="button" hidden>Load run inputs</button>
               <a class="button button-secondary" id="download-report" hidden>Download JSON</a>
+              <a class="button button-secondary" id="download-html-report" hidden>Download HTML</a>
             </div>
           </div>
           <div id="report-content" class="report-content">

@@ -8,6 +8,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from .delivery import unique_object
+from .html_report import render_html
 from .run_workspace import RunWorkspace
 from .shot_lists import MAX_CSV_BYTES
 from .show_requirements import IMPORTED_SHOT_FIELDS, SHOT_FIELDS
@@ -17,8 +18,9 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/batch.js": ("batch.js", "text/javascript; charset=utf-8"),
 }
-RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|contract))?")
+RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract))?")
 SHOT_LIST_PATH = re.compile(r"/api/shot-lists/([0-9a-f]{32})")
 MAX_REQUEST_BYTES = 16_384
 
@@ -102,10 +104,18 @@ class LocalHandler(BaseHTTPRequestHandler):
             record = workspace.load(run_id)
             if export == "download":
                 self.reply_json(HTTPStatus.OK, record["report"], filename=f"upd-{run_id}.json")
+            elif export == "html":
+                content = render_html(record["report"]).encode("utf-8")
+                self.reply(HTTPStatus.OK, content, "text/html; charset=utf-8", filename=f"upd-{run_id}.html")
             elif export == "contract":
-                if "contract" not in record:
-                    raise FileNotFoundError("This run does not have a generated contract.")
-                self.reply_json(HTTPStatus.OK, record["contract"], filename=f"requirements-{run_id}.json")
+                filename = f"requirements-{run_id}.json"
+                if "contract" in record:
+                    self.reply_json(HTTPStatus.OK, record["contract"], filename=filename)
+                elif "requirements_text" in record:
+                    source = record["requirements_text"].encode("utf-8")
+                    self.reply(HTTPStatus.OK, source, "application/json; charset=utf-8", filename=filename)
+                else:
+                    raise FileNotFoundError("This run does not have saved requirements.")
             else:
                 self.reply_json(HTTPStatus.OK, record)
             return

@@ -2,12 +2,13 @@
 
 from dataclasses import asdict
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
 from uuid import uuid4
 
-from .delivery import DeliveryContract, check_path, read_contract, validate
+from .delivery import DeliveryContract, check_path, parse_contract_text, validate
 from .shot_lists import parse_shot_list
 from .show_requirements import SAMPLE_PROFILE, build_contract, build_profile
 
@@ -105,8 +106,12 @@ class RunWorkspace:
     def run(self, contract_path: object, delivery_path: object) -> dict:
         contract_file = self.select(contract_path, directory=False)
         delivery_root = self.select(delivery_path, directory=True)
-        return self.record_run(read_contract(contract_file), delivery_root, {
+        raw = contract_file.read_bytes()
+        requirements = raw.decode("utf-8")
+        return self.record_run(parse_contract_text(requirements), delivery_root, {
             "contract_path": contract_file.relative_to(self.root).as_posix(),
+            "requirements_text": requirements,
+            "requirements_sha256": hashlib.sha256(raw).hexdigest(),
         })
 
     def create_profile(self, fields: object) -> dict:

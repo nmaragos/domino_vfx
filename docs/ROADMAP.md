@@ -8,6 +8,7 @@
 | M04 · Browser workspace | Run local delivery checks and reopen results in the browser | An operator can choose inputs, inspect passing and failing evidence, and reopen a saved run after restart. | Verified locally. Owner approved moving to generated requirements. |
 | M05 · Generated requirements | Generate contracts from saved show rules and shot details | One profile serves two shots with different ranges, and each run retains its exact generated contract. | Verified locally. Owner asked to move on. |
 | M06 · Shot data intake | Import local CSV shot lists and populate expected frame ranges | One imported shot record drives the existing preview and validation workflow, with a traceable source. | Verified locally. Ready for owner use. |
+| M07 · Batch delivery review | Validate several selected shots and reopen or export their evidence | An operator can complete a mixed batch, stop after the current shot, filter results, and recover the exact requirements for a saved run. | Verified locally. Ready for owner use. |
 | Publication decision | Decide whether external specification work is justified | Review interoperability results, adopter demand, and maintenance ownership. | Deferred. |
 
 See [status](STATUS.md) for verified work and the [M01 plan](../milestones/M01-delivery-conformance/PLAN.md) for the current milestone.

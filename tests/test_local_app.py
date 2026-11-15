@@ -47,7 +47,7 @@ class LocalBrowserAppTests(unittest.TestCase):
                 server.shutdown()
                 thread.join()
 
-    def request(self, server, method, path, payload=None, headers=None):
+    def request(self, server, method, path, payload=None, headers=None, *, raw=False):
         connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
         try:
             headers = dict(headers or {})
@@ -61,7 +61,7 @@ class LocalBrowserAppTests(unittest.TestCase):
             connection.request(method, path, body, headers)
             response = connection.getresponse()
             content = response.read()
-            if response.headers.get_content_type() == "application/json":
+            if response.headers.get_content_type() == "application/json" and not raw:
                 content = json.loads(content)
             return response.status, content, response.headers
         finally:
@@ -69,7 +69,11 @@ class LocalBrowserAppTests(unittest.TestCase):
 
     def test_serves_application_assets(self):
         with self.server() as server:
-            for path, mime in (("/", "text/html"), ("/app.js", "text/javascript"), ("/styles.css", "text/css")):
+            assets = (
+                ("/", "text/html"), ("/app.js", "text/javascript"),
+                ("/batch.js", "text/javascript"), ("/styles.css", "text/css"),
+            )
+            for path, mime in assets:
                 with self.subTest(path=path):
                     status, body, headers = self.request(server, "GET", path)
                     self.assertEqual(status, 200)
@@ -95,6 +99,9 @@ class LocalBrowserAppTests(unittest.TestCase):
                     self.assertEqual(self.request(server, "GET", f"/api/browse?{query}")[0], 400)
 
     def test_records_pass_and_fail_and_reopens_them_after_restart(self):
+        source_path = self.root / "contract.json"
+        original = source_path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        source_path.write_bytes(original)
         with self.server() as server:
             self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
             status, passed, _ = self.request(server, "POST", "/api/runs", INPUTS)
@@ -107,6 +114,7 @@ class LocalBrowserAppTests(unittest.TestCase):
             self.assertEqual(failed["report"]["status"], "fail")
             self.assertNotEqual(passed["id"], failed["id"])
 
+        source_path.write_text("{}", encoding="utf-8")
         with self.server() as server:
             status, history, _ = self.request(server, "GET", "/api/runs")
             self.assertEqual(status, 200)
@@ -115,9 +123,18 @@ class LocalBrowserAppTests(unittest.TestCase):
                 path = "/api/runs/" + record["id"]
                 status, reopened, _ = self.request(server, "GET", path)
                 self.assertEqual((status, reopened), (200, record))
+                self.assertEqual(reopened["requirements_sha256"], hashlib.sha256(original).hexdigest())
+                status, contract_bytes, headers = self.request(server, "GET", path + "/contract", raw=True)
+                self.assertEqual((status, contract_bytes), (200, original))
+                self.assertIn("attachment", headers["Content-Disposition"])
                 status, report, headers = self.request(server, "GET", path + "/download")
                 self.assertEqual((status, report), (200, record["report"]))
                 self.assertIn("attachment", headers["Content-Disposition"])
+                status, html, headers = self.request(server, "GET", path + "/html")
+                self.assertEqual((status, headers.get_content_type()), (200, "text/html"))
+                self.assertIn(".html", headers["Content-Disposition"])
+                self.assertIn(b"payload/empty.txt", html)
+                self.assertIn(f'class="{record["report"]["status"]}"'.encode(), html)
 
     def test_invalid_or_cross_origin_request_does_not_create_a_saved_run(self):
         (self.root / "contract.json").write_text("{", encoding="utf-8")

@@ -2,7 +2,7 @@
 
 Updated 2026-11-15.
 
-**Active milestone:** [M06 Shot Data Intake](../milestones/M06-shot-data-intake/PLAN.md)
+**Active milestone:** [M07 Batch Delivery Review](../milestones/M07-batch-delivery-review/PLAN.md)
 
 | State | Work |
 | --- | --- |
@@ -13,6 +13,6 @@ Updated 2026-11-15.
 | M04 verified | The browser app lets an operator select requirements and a delivery folder, run validation, inspect evidence, and reopen saved runs. The live browser check covered a passing EXR sequence and a missing-frame failure. |
 | M05 verified | New delivery creates a 0.2 contract from a saved show profile and entered shot details. One profile passed two synthetic shots with different frame ranges. Both generated contracts were available after reopening the saved runs. |
 | M06 verified | A local CSV provides shot names and ranges. Both sample shots passed using imported rows. Reimporting a revised file left the earlier run's selected row, fingerprint, and generated contract available. |
-| Acceptance | The [M06 progress log](../milestones/M06-shot-data-intake/PROGRESS.md) records local tests and Chrome checks. Owner use of the import workflow is next. |
+| M07 verified | The browser checks selected imported shots as a batch, filters saved runs, and downloads standalone HTML. New requirements-file runs store an exact copy of their source contract. |
 
-Run [Domino UPD in the browser](../README.md#open-domino-upd) and [pick a shot from the sample CSV](../README.md#pick-a-shot-from-a-csv). The [CSV specification](specifications/shot-list-import.md) records the file format and source evidence.
+The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) records the browser and automated checks. The [README](../README.md#check-multiple-shots-together) shows how to run a batch.

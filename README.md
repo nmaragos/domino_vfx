@@ -25,6 +25,8 @@ The preview counts expected frame files in the selected folder and shows example
 
 To correct a failed delivery, open it under **Saved runs** and choose **Load run inputs**. Review or change the delivery folder, then run validation again. For generated requirements, preview the checks before running.
 
+Search **Saved runs** by shot or delivery and filter by outcome. Open a result to download an HTML report or its JSON evidence. **View saved requirements** has the generated contract or the original requirements file saved with a new run.
+
 The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
 
 ### Pick a shot from a CSV
@@ -32,6 +34,10 @@ The requirements file and delivery stay on your machine. Results are saved under
 Choose **Load sample**, then **Import shot list CSV**. Open the bundled [shots.csv](fixtures/shots.csv) from the `fixtures` folder. Choose **shot** from the list. UPD fills frames 1001–1003. Choose **Preview checks**, then **Run validation**.
 
 For the second sample, choose **shot_020** and keep the same delivery folder. Its imported range is 1010–1011. Preview and run again. Each result shows the imported filename and range under **Saved runs**. Expand **View shot list source** for the import ID and file fingerprint. The [shot list format](docs/specifications/shot-list-import.md) describes how to prepare your own CSV.
+
+### Check multiple shots together
+
+With the shot list, show profile, and delivery folder selected, choose **Validate multiple shots**. Select the shots that use that folder, then choose **Start validation**. To stop, choose **Stop after current shot**. Open an individual result from the batch or find it later in **Saved runs**.
 
 ### Reuse the sample profile for a second shot
 
