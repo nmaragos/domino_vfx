@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 from .delivery import unique_object
 from .html_report import render_html
 from .run_workspace import RunWorkspace
-from .shot_lists import MAX_CSV_BYTES
+from .shot_lists import CSV_FIELDS, MAX_CSV_BYTES, inspect_shot_list
 from .show_requirements import IMPORTED_SHOT_FIELDS, SHOT_FIELDS
 
 
@@ -23,6 +23,7 @@ ASSETS = {
 RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract))?")
 SHOT_LIST_PATH = re.compile(r"/api/shot-lists/([0-9a-f]{32})")
 MAX_REQUEST_BYTES = 16_384
+CSV_COLUMN_PARAMS = {f"{field}_column": field for field in CSV_FIELDS}
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -142,12 +143,8 @@ class LocalHandler(BaseHTTPRequestHandler):
     def post_resource(self):
         workspace = self.server.workspace
         url = urlsplit(self.path)
-        if url.path == "/api/shot-lists":
-            filenames = parse_qs(url.query, keep_blank_values=True, max_num_fields=4).get("filename", [])
-            if len(filenames) != 1 or self.headers.get_content_type() != "text/csv":
-                raise ValueError("Choose a CSV shot list.")
-            content = self.read_body(MAX_CSV_BYTES, "Choose a non-empty CSV file up to 1 MiB.")
-            self.reply_json(HTTPStatus.CREATED, workspace.import_shot_list(filenames[0], content))
+        if url.path in ("/api/shot-lists", "/api/shot-lists/preview"):
+            self.accept_shot_list(url.path, url.query)
         elif self.path == "/api/profiles":
             self.reply_json(HTTPStatus.CREATED, workspace.create_profile(self.read_json()))
         elif self.path == "/api/requirements/preview":
@@ -174,6 +171,26 @@ class LocalHandler(BaseHTTPRequestHandler):
             self.reply_json(HTTPStatus.CREATED, record)
         else:
             raise FileNotFoundError("Page not found.")
+
+    def accept_shot_list(self, path: str, query: str):
+        parameters = parse_qs(query, keep_blank_values=True, max_num_fields=4)
+        preview = path == "/api/shot-lists/preview"
+        plain = parameters.keys() == {"filename"}
+        mapped = parameters.keys() == {"filename", *CSV_COLUMN_PARAMS}
+        if (
+            self.headers.get_content_type() != "text/csv"
+            or any(len(values) != 1 for values in parameters.values())
+            or not (plain or (mapped and not preview))
+        ):
+            raise ValueError("Choose a CSV shot list and its three columns.")
+        content = self.read_body(MAX_CSV_BYTES, "Choose a non-empty CSV file up to 1 MiB.")
+        filename = parameters["filename"][0]
+        if preview:
+            self.reply_json(HTTPStatus.OK, inspect_shot_list(filename, content))
+            return
+        columns = {field: parameters[key][0] for key, field in CSV_COLUMN_PARAMS.items()} if mapped else None
+        record = self.server.workspace.import_shot_list(filename, content, columns)
+        self.reply_json(HTTPStatus.CREATED, record)
 
     def reply_json(self, status: HTTPStatus, payload: dict, *, filename: str | None = None):
         content = json.dumps(payload, indent=2).encode("utf-8")

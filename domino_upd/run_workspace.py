@@ -132,8 +132,8 @@ class RunWorkspace:
         ]
         return [SAMPLE_PROFILE, *sorted(profiles, key=lambda item: item["name"].casefold())]
 
-    def import_shot_list(self, filename: str, content: bytes) -> dict:
-        shot_list = parse_shot_list(filename, content)
+    def import_shot_list(self, filename: str, content: bytes, columns: dict[str, str] | None = None) -> dict:
+        shot_list = parse_shot_list(filename, content, columns)
         identifier = uuid4().hex
         record = {"id": identifier, "imported_at": created_now(), **shot_list}
         save_record(self.shot_lists, identifier, record)
@@ -164,13 +164,16 @@ class RunWorkspace:
         row = next((item for item in shot_list["shots"] if item["shot"] == shot), None)
         if row is None:
             raise ValueError("Choose a shot from the imported list.")
-        return {
+        source = {
             "type": "csv",
             "shot_list_id": identifier,
             "filename": shot_list["filename"],
             "sha256": shot_list["sha256"],
             **row,
         }
+        if "columns" in shot_list:
+            source["columns"] = shot_list["columns"]
+        return source
 
     def prepare_requirements(self, inputs: dict) -> tuple[dict, dict, DeliveryContract, dict | None]:
         identifier = inputs["profile_id"]

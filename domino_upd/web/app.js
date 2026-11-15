@@ -18,6 +18,13 @@ const shotListFile = byId("shot-list-file");
 const shotListSelect = byId("shot-list");
 const shotListShot = byId("shot-list-shot");
 const shotListFeedback = byId("shot-list-feedback");
+const shotListMappingDialog = byId("shot-list-mapping-dialog");
+const shotListMappingForm = byId("shot-list-mapping-form");
+const shotListMappingFields = byId("shot-list-mapping-fields");
+const shotListMappingSelects = [...shotListMappingFields.querySelectorAll("select")];
+const shotListMappingCancel = byId("shot-list-mapping-cancel");
+const shotListMappingImport = byId("shot-list-mapping-import");
+const shotListMappingFeedback = byId("shot-list-mapping-feedback");
 const profileDialog = byId("profile-dialog");
 const profileForm = byId("profile-form");
 const profileFeedback = byId("profile-feedback");
@@ -87,6 +94,7 @@ let selectedShotList = null;
 let shotListRequest = 0;
 let loadingShotLists = true;
 let importingShotList = false;
+let pendingShotListFile = null;
 let manualShot = null;
 let running = false;
 let loadingRunInputs = false;
@@ -157,7 +165,7 @@ function updateSetup() {
   const generated = setupMode === "delivery";
   const bag = setupMode === "bag";
   const folder = bag ? bagPath : deliveryPath;
-  const busy = running || loadingRunInputs;
+  const busy = running || loadingRunInputs || importingShotList;
   deliveryFields.hidden = !generated;
   deliveryFields.disabled = !generated || busy;
   setupModes.disabled = busy;
@@ -179,8 +187,8 @@ function updateSetup() {
   sampleButton.disabled = busy || (generated && loadingProfiles);
   requirementsButton.disabled = busy;
   deliveryButton.disabled = busy;
-  loadRunInputs.disabled = busy || loadingProfiles || loadingShotLists || importingShotList;
-  importShotListButton.disabled = loadingShotLists || importingShotList;
+  loadRunInputs.disabled = busy || loadingProfiles || loadingShotLists;
+  importShotListButton.disabled = busy || loadingShotLists;
   shotListSelect.disabled = importingShotList;
   shotListShot.disabled = !selectedShotList || importingShotList;
 }
@@ -292,34 +300,108 @@ async function chooseShotList() {
   }
 }
 
-async function importShotList(file) {
-  const token = shotListRequest;
+function uploadShotList(path, file, columns) {
+  const params = new URLSearchParams(columns);
+  params.set("filename", file.name);
+  return request(`${path}?${params}`, {
+    method: "POST",
+    headers: { "Content-Type": "text/csv" },
+    body: file,
+  });
+}
+
+function updateShotListMapping() {
+  const chosen = shotListMappingSelects.map((select) => select.value).filter(Boolean);
+  const duplicates = new Set(chosen).size !== chosen.length;
+  shotListMappingFields.disabled = importingShotList;
+  shotListMappingCancel.disabled = importingShotList;
+  shotListMappingImport.disabled = importingShotList || duplicates || chosen.length < shotListMappingSelects.length;
+  return duplicates;
+}
+
+function openShotListMapping(file, { headings, sample_rows, default_mapping }) {
+  pendingShotListFile = file;
+  byId("shot-list-mapping-file").textContent = file.name;
+  for (const select of shotListMappingSelects) {
+    select.replaceChildren(option("Choose a column"), ...headings.map((heading) => option(heading, heading)));
+  }
+  if (default_mapping) {
+    const defaults = [default_mapping.shot, default_mapping.first_frame, default_mapping.last_frame];
+    shotListMappingSelects.forEach((select, index) => { select.value = defaults[index]; });
+  }
+
+  const table = byId("shot-list-sample");
+  const header = element("tr");
+  for (const heading of headings) {
+    const cell = element("th", "", heading);
+    cell.scope = "col";
+    header.append(cell);
+  }
+  table.tHead.replaceChildren(header);
+  table.tBodies[0].replaceChildren(...sample_rows.map((values) => {
+    const row = element("tr");
+    row.append(...values.map((value) => element("td", "", value)));
+    return row;
+  }));
+  feedback(shotListMappingFeedback);
+  updateShotListMapping();
+  importShotListButton.focus();
+  shotListMappingDialog.showModal();
+}
+
+async function inspectShotList(file) {
   importingShotList = true;
   updateSetup();
-  feedback(shotListFeedback, `Importing ${file.name}…`);
+  feedback(shotListFeedback, `Reading ${file.name}…`);
+  let preview;
   try {
-    const list = await request(`/api/shot-lists?filename=${encodeURIComponent(file.name)}`, {
-      method: "POST",
-      headers: { "Content-Type": "text/csv" },
-      body: file,
-    });
-    if (!shotLists.some(({ id }) => id === list.id)) shotLists.unshift(list);
-    const useImported = token === shotListRequest && setupMode === "delivery" && !running;
-    importingShotList = false;
-    renderShotLists(useImported ? list.id : shotListSelect.value);
-    if (useImported) {
-      shotListRequest += 1;
-      showShotList(list);
-      shotListShot.focus();
-    }
-    const count = list.shots.length;
-    feedback(shotListFeedback, `Imported ${count} ${count === 1 ? "shot" : "shots"} from ${list.filename}.`);
+    preview = await uploadShotList("/api/shot-lists/preview", file);
   } catch (error) {
     feedback(shotListFeedback, error.message, true);
   } finally {
     importingShotList = false;
     updateSetup();
   }
+  if (!preview) return;
+  if (preview.default_mapping && preview.headings.length === 3) {
+    importShotList(file);
+  } else {
+    feedback(shotListFeedback);
+    openShotListMapping(file, preview);
+  }
+}
+
+async function importShotList(file, columns) {
+  const token = shotListRequest;
+  const mapped = Boolean(columns);
+  const status = mapped ? shotListMappingFeedback : shotListFeedback;
+  importingShotList = true;
+  updateSetup();
+  if (mapped) updateShotListMapping();
+  feedback(status, `Importing ${file.name}…`);
+  let list;
+  try {
+    list = await uploadShotList("/api/shot-lists", file, columns);
+  } catch (error) {
+    feedback(status, error.message, true);
+  } finally {
+    importingShotList = false;
+    updateSetup();
+    if (mapped) updateShotListMapping();
+  }
+  if (!list) return;
+  if (mapped) shotListMappingDialog.close();
+
+  if (!shotLists.some(({ id }) => id === list.id)) shotLists.unshift(list);
+  const useImported = token === shotListRequest && setupMode === "delivery" && !running;
+  renderShotLists(useImported ? list.id : shotListSelect.value);
+  if (useImported) {
+    shotListRequest += 1;
+    showShotList(list);
+    shotListShot.focus();
+  }
+  const count = list.shots.length;
+  feedback(shotListFeedback, `Imported ${count} ${count === 1 ? "shot" : "shots"} from ${list.filename}.`);
 }
 
 function renderProfiles(selected = showProfile.value) {
@@ -539,8 +621,22 @@ importShotListButton.addEventListener("click", () => shotListFile.click());
 shotListFile.addEventListener("change", () => {
   const [file] = shotListFile.files;
   shotListFile.value = "";
-  if (file && !importingShotList) importShotList(file);
+  if (file && setupMode === "delivery" && !importShotListButton.disabled) inspectShotList(file);
 });
+shotListMappingForm.addEventListener("change", () => {
+  const duplicates = updateShotListMapping();
+  feedback(shotListMappingFeedback, duplicates ? "Choose a different column for each field." : "", duplicates);
+});
+shotListMappingForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!pendingShotListFile || shotListMappingImport.disabled) return;
+  importShotList(pendingShotListFile, new FormData(shotListMappingForm));
+});
+shotListMappingCancel.addEventListener("click", () => shotListMappingDialog.close());
+shotListMappingDialog.addEventListener("cancel", (event) => {
+  if (importingShotList) event.preventDefault();
+});
+shotListMappingDialog.addEventListener("close", () => { pendingShotListFile = null; });
 shotListSelect.addEventListener("change", chooseShotList);
 shotListShot.addEventListener("change", () => {
   showShotFields();
@@ -828,6 +924,14 @@ function reportOverview(record) {
       element("dt", "", "CSV fingerprint"),
       element("dd", "", record.shot_source.sha256),
     );
+    const columns = record.shot_source.columns;
+    if (columns) {
+      identifiers.append(
+        element("dt", "", "Shot name column"), element("dd", "", columns.shot),
+        element("dt", "", "First frame column"), element("dd", "", columns.first_frame),
+        element("dt", "", "Last frame column"), element("dd", "", columns.last_frame),
+      );
+    }
     details.append(element("summary", "", "View shot list source"), identifiers);
     overview.append(details);
   }

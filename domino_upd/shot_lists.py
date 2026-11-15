@@ -3,19 +3,20 @@
 import csv
 import hashlib
 from io import StringIO
+from itertools import islice
 import re
 
 from .delivery import MAX_FRAMES
 from .show_requirements import SHOT_ID
 
 
-CSV_FIELDS = {"shot", "first_frame", "last_frame"}
+CSV_FIELDS = ("shot", "first_frame", "last_frame")
 MAX_CSV_BYTES = 1_048_576
 MAX_SHOTS = 10_000
 FRAME = re.compile(r"[0-9]{1,8}")
 
 
-def parse_shot_list(filename: str, content: bytes) -> dict:
+def open_shot_csv(filename: str, content: bytes):
     if (
         not 1 <= len(filename) <= 255
         or not filename.isprintable()
@@ -33,29 +34,74 @@ def parse_shot_list(filename: str, content: bytes) -> dict:
     reader = csv.reader(StringIO(source, newline=""), strict=True)
     try:
         headings = [field.strip() for field in next(reader, [])]
-        if len(headings) != len(CSV_FIELDS) or set(headings) != CSV_FIELDS:
-            raise ValueError("The CSV needs the shot, first_frame, and last_frame columns.")
-        shots = read_rows(reader, headings)
     except csv.Error as exc:
         raise ValueError(f"Check the CSV formatting near line {reader.line_num}.") from exc
+    if len(headings) < len(CSV_FIELDS) or any(not field for field in headings):
+        raise ValueError("The CSV needs at least three named columns.")
+    if len(headings) != len(set(headings)):
+        raise ValueError("Give each CSV column a unique name.")
+    return headings, reader
+
+
+def csv_rows(reader, headings: list[str]):
+    try:
+        for values in reader:
+            values = [field.strip() for field in values]
+            if not any(values):
+                continue
+            if len(values) != len(headings):
+                raise ValueError(f"CSV line {reader.line_num} needs one value for each column.")
+            yield values
+    except csv.Error as exc:
+        raise ValueError(f"Check the CSV formatting near line {reader.line_num}.") from exc
+
+
+def default_columns(headings: list[str]) -> dict[str, str] | None:
+    if set(CSV_FIELDS).issubset(headings):
+        return {field: field for field in CSV_FIELDS}
+    return None
+
+
+def inspect_shot_list(filename: str, content: bytes) -> dict:
+    headings, reader = open_shot_csv(filename, content)
+    return {
+        "headings": headings,
+        "sample_rows": list(islice(csv_rows(reader, headings), 3)),
+        "default_mapping": default_columns(headings),
+    }
+
+
+def parse_shot_list(filename: str, content: bytes, columns: dict[str, str] | None = None) -> dict:
+    headings, reader = open_shot_csv(filename, content)
+    if columns is None:
+        columns = default_columns(headings)
+    if (
+        columns is None
+        or columns.keys() != set(CSV_FIELDS)
+        or any(column not in headings for column in columns.values())
+        or len(set(columns.values())) != len(CSV_FIELDS)
+    ):
+        raise ValueError("Choose a different CSV column for shot, first frame, and last frame.")
+    positions = {field: headings.index(columns[field]) for field in CSV_FIELDS}
+    shots = read_rows(reader, headings, positions)
     if not shots:
         raise ValueError("The CSV needs at least one shot.")
-    return {"filename": filename, "sha256": hashlib.sha256(content).hexdigest(), "shots": shots}
+    return {
+        "filename": filename,
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "columns": columns,
+        "shots": shots,
+    }
 
 
-def read_rows(reader, headings: list[str]) -> list[dict]:
+def read_rows(reader, headings: list[str], positions: dict[str, int]) -> list[dict]:
     shots = []
     seen = set()
-    for values in reader:
+    for values in csv_rows(reader, headings):
         row_label = f"CSV line {reader.line_num}"
-        values = [field.strip() for field in values]
-        if not any(values):
-            continue
         if len(shots) == MAX_SHOTS:
             raise ValueError(f"The shot list can contain up to {MAX_SHOTS:,} shots.")
-        if len(values) != len(headings):
-            raise ValueError(f"{row_label} must have a shot and two frame numbers.")
-        row = dict(zip(headings, values))
+        row = {field: values[position] for field, position in positions.items()}
         shot = row["shot"]
         if not SHOT_ID.fullmatch(shot):
             raise ValueError(f"{row_label} has an invalid shot name.")

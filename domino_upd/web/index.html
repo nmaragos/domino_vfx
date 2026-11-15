@@ -63,7 +63,7 @@
                     <button class="button button-text" id="import-shot-list" type="button" aria-describedby="shot-list-help" disabled>Import shot list CSV</button>
                     <input id="shot-list-file" type="file" accept=".csv,text/csv" hidden>
                   </div>
-                  <p class="field-help" id="shot-list-help">Use CSV columns <code>shot</code>, <code>first_frame</code>, and <code>last_frame</code>.</p>
+                  <p class="field-help" id="shot-list-help">Import a CSV with shot names and frame ranges. You can choose columns if the headings differ.</p>
                   <div class="input-group" id="shot-list-picker" hidden>
                     <label class="input-label" for="shot-list">Imported shot list</label>
                     <select id="shot-list"></select>
@@ -173,6 +173,43 @@
       <div class="picker-footer">
         <button class="button button-primary" id="picker-select" type="button" disabled></button>
       </div>
+    </dialog>
+    <dialog id="shot-list-mapping-dialog" aria-labelledby="shot-list-mapping-title">
+      <div class="picker-header">
+        <h2 id="shot-list-mapping-title">Choose CSV columns</h2>
+        <button class="button button-text" id="shot-list-mapping-cancel" type="button">Cancel</button>
+      </div>
+      <form id="shot-list-mapping-form">
+        <div class="shot-list-mapping-body">
+          <p id="shot-list-mapping-file" class="field-help"></p>
+          <fieldset id="shot-list-mapping-fields" class="shot-list-mapping-fields">
+            <legend class="visually-hidden">Shot data columns</legend>
+            <div class="input-group">
+              <label class="input-label" for="shot-list-shot-column">Shot name column</label>
+              <select id="shot-list-shot-column" name="shot_column" required autofocus></select>
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="shot-list-first-frame-column">First frame column</label>
+              <select id="shot-list-first-frame-column" name="first_frame_column" required></select>
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="shot-list-last-frame-column">Last frame column</label>
+              <select id="shot-list-last-frame-column" name="last_frame_column" required></select>
+            </div>
+          </fieldset>
+          <div class="shot-list-sample" tabindex="0" role="region" aria-label="CSV sample rows">
+            <table id="shot-list-sample">
+              <caption>CSV sample rows</caption>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="feedback" id="shot-list-mapping-feedback" role="status"></p>
+        </div>
+        <div class="picker-footer">
+          <button class="button button-primary" id="shot-list-mapping-import" type="submit" disabled>Import shot list</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="profile-dialog" aria-labelledby="profile-dialog-title">
       <div class="picker-header">

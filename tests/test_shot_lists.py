@@ -1,7 +1,7 @@
 import hashlib
 import unittest
 
-from domino_upd.shot_lists import parse_shot_list
+from domino_upd.shot_lists import inspect_shot_list, parse_shot_list
 
 
 class ShotListTests(unittest.TestCase):
@@ -35,3 +35,26 @@ class ShotListTests(unittest.TestCase):
         ):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 parse_shot_list("shots.csv", raw)
+
+    def test_preview_and_column_mapping_keep_the_selected_range_definition(self):
+        raw = b'Shot Name,Cut In,Cut Out,Delivery In,Delivery Out,Note\nshot,1002,1002,1001,1003,"Light, test"\n'
+        preview = inspect_shot_list("export.csv", raw)
+        self.assertIsNone(preview["default_mapping"])
+        self.assertEqual(preview["sample_rows"][0][-1], "Light, test")
+        columns = {"shot": "Shot Name", "first_frame": "Delivery In", "last_frame": "Delivery Out"}
+        result = parse_shot_list("export.csv", raw, columns)
+        self.assertEqual(result["columns"], columns)
+        self.assertEqual(result["shots"], [{"shot": "shot", "first_frame": 1001, "last_frame": 1003}])
+        self.assertEqual(result["sha256"], hashlib.sha256(raw).hexdigest())
+        repeated = {**columns, "last_frame": "Delivery In"}
+        with self.assertRaises(ValueError):
+            parse_shot_list("export.csv", raw, repeated)
+
+    def test_standard_columns_allow_other_unused_fields_and_duplicate_headings_fail(self):
+        standard = b"shot,first_frame,last_frame,extra\nshot,1,2,this column is ignored\n"
+        self.assertEqual(inspect_shot_list("shots.csv", standard)["default_mapping"], {
+            "shot": "shot", "first_frame": "first_frame", "last_frame": "last_frame",
+        })
+        self.assertEqual(parse_shot_list("shots.csv", standard)["shots"][0]["last_frame"], 2)
+        with self.assertRaisesRegex(ValueError, "unique"):
+            inspect_shot_list("shots.csv", b"shot,start,end,start\nshot,1,2,3\n")

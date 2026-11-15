@@ -334,6 +334,7 @@ class LocalBrowserAppTests(unittest.TestCase):
                 self.assertEqual(run["shot_source"], {
                     "type": "csv", "shot_list_id": shot_list["id"], "filename": "shots.csv",
                     "sha256": shot_list["sha256"], "shot": shot, "first_frame": first, "last_frame": last,
+                    "columns": {"shot": "shot", "first_frame": "first_frame", "last_frame": "last_frame"},
                 })
                 runs.append(run)
 
@@ -349,3 +350,33 @@ class LocalBrowserAppTests(unittest.TestCase):
             self.assertEqual(self.request(server, "GET", f"/api/shot-lists/{shot_list['id']}")[1], shot_list)
             for run in runs:
                 self.assertEqual(self.request(server, "GET", f"/api/runs/{run['id']}")[1], run)
+
+    def test_mapped_delivery_fields_are_saved_separately_from_cut_fields(self):
+        shutil.copytree(FIXTURES / "exr/delivery", self.root / "sample")
+        raw = (FIXTURES / "shots-export.csv").read_bytes()
+        delivery = {"shot": "Shot Name", "first_frame": "Delivery In", "last_frame": "Delivery Out"}
+        cut = {**delivery, "first_frame": "Cut In", "last_frame": "Cut Out"}
+        with self.server() as server:
+            status, preview, _ = self.request(server, "POST", "/api/shot-lists/preview?filename=export.csv", raw)
+            self.assertEqual(status, 200)
+            self.assertIsNone(preview["default_mapping"])
+            self.assertEqual(preview["headings"], ["Shot Name", "Cut In", "Cut Out", "Delivery In", "Delivery Out"])
+            self.assertEqual(self.request(server, "GET", "/api/shot-lists")[1], {"lists": []})
+
+            imports = []
+            for mapping in (delivery, cut):
+                query = urlencode({"filename": "export.csv", **{f"{key}_column": value for key, value in mapping.items()}})
+                status, record, _ = self.request(server, "POST", "/api/shot-lists?" + query, raw)
+                self.assertEqual(status, 201)
+                self.assertEqual(record["columns"], mapping)
+                imports.append(record)
+            self.assertEqual(imports[0]["sha256"], imports[1]["sha256"])
+            self.assertNotEqual(imports[0]["id"], imports[1]["id"])
+            for imported, last in zip(imports, (1011, 1010)):
+                inputs = {"profile_id": "sample-exr", "shot_list_id": imported["id"], "shot": "shot_020"}
+                status, result, _ = self.request(server, "POST", "/api/runs", {**inputs, "delivery_path": "sample"})
+                self.assertEqual(status, 201)
+                self.assertEqual(result["contract"]["sequences"][0]["last_frame"], last)
+                self.assertEqual(result["shot_source"]["columns"], imported["columns"])
+                round_trip = self.request(server, "GET", f"/api/runs/{result['id']}")[1]
+                self.assertEqual(round_trip, result)

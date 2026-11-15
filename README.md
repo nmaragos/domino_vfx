@@ -45,6 +45,8 @@ Choose **Load sample**, then **Import shot list CSV**. Open the bundled [shots.c
 
 For the second sample, choose **shot_020** and keep the same delivery folder. Its imported range is 1010–1011. Preview and run again. Each result shows the imported filename and range under **Saved runs**. Expand **View shot list source** for the import ID and file fingerprint. The [shot list format](docs/specifications/shot-list-import.md) describes how to prepare your own CSV.
 
+To try a CSV with different column names, import [shots-export.csv](fixtures/shots-export.csv). In **Choose CSV columns**, select **Shot Name**, **Delivery In**, and **Delivery Out** for the three fields. The sample also has cut-range columns so you can see the values before choosing which range to check.
+
 ### Check multiple shots together
 
 With the shot list, show profile, and delivery folder selected, choose **Validate multiple shots**. Select the shots that use that folder, then choose **Start validation**. To stop, choose **Stop after current shot**. Open an individual result from the batch or find it later in **Saved runs**.
