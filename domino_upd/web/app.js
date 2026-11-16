@@ -1,6 +1,7 @@
 "use strict";
 
 import { openBatchDialog } from "./batch.js";
+import { openRunComparison } from "./compare_runs.js";
 import { openEvidenceVerifier } from "./verify_evidence.js";
 
 const byId = (id) => document.getElementById(id);
@@ -50,6 +51,7 @@ const downloadReport = byId("download-report");
 const downloadHtmlReport = byId("download-html-report");
 const downloadEvidence = byId("download-evidence");
 const loadRunInputs = byId("load-run-inputs");
+const compareRunsButton = byId("compare-runs");
 const picker = byId("picker");
 const pickerTitle = byId("picker-title");
 const pickerUp = byId("picker-up");
@@ -808,6 +810,24 @@ function highlightSavedRun() {
   }
 }
 
+function comparisonCandidates() {
+  if (
+    !displayedRun
+    || isHandoffReport(displayedRun.report)
+    || (!displayedRun.contract && typeof displayedRun.requirements_text !== "string")
+  ) return [];
+  return savedRuns.filter(run => (
+    !run.package_kind
+    && run.created_at < displayedRun.created_at
+    && run.contract_id === displayedRun.report.contract_id
+  ));
+}
+
+compareRunsButton.addEventListener("click", () => {
+  const candidates = comparisonCandidates();
+  if (candidates.length) openRunComparison({ current: displayedRun, candidates, showRun: openSavedRun });
+});
+
 function renderSavedRuns() {
   const query = historySearch.value.trim().toLowerCase();
   const status = historyStatus.value;
@@ -834,6 +854,7 @@ function renderSavedRuns() {
   byId("history-filters").hidden = !savedRuns.length;
   feedback(historyState, visible.length ? "" : (savedRuns.length ? "No runs match these filters." : "No saved runs yet."));
   highlightSavedRun();
+  compareRunsButton.hidden = comparisonCandidates().length === 0;
 }
 
 historySearch.addEventListener("input", renderSavedRuns);
@@ -1207,6 +1228,7 @@ function showReport(record) {
   }
   reportContent.replaceChildren(sections);
   displayedRun = record;
+  compareRunsButton.hidden = comparisonCandidates().length === 0;
   downloadReport.href = `/api/runs/${encodeURIComponent(record.id)}/download`;
   downloadReport.hidden = false;
   downloadHtmlReport.href = `/api/runs/${encodeURIComponent(record.id)}/html`;

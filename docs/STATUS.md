@@ -2,7 +2,7 @@
 
 Updated 2026-11-16.
 
-**Active milestone:** [M13 Studio Rehearsal](../milestones/M13-studio-rehearsal/PLAN.md)
+**Active milestone:** [M14 Redelivery Comparison](../milestones/M14-redelivery-comparison/PLAN.md)
 
 | State | Work |
 | --- | --- |
@@ -20,7 +20,8 @@ Updated 2026-11-16.
 | M11 verified | An evidence ZIP contains saved reports, available requirements, and an input and checksum manifest. |
 | M12 verified | Browser verification checks the ZIP against its manifest and shows the recorded validation outcome separately. Altered and missing files are identified. |
 | M13 verified | The fictional Northline handoff produced one pass, a missing tail handle, and a channel mismatch. Both corrected shots passed with the original contracts. |
+| M14 verified | A corrected delivery can be compared with an earlier saved run that used the same requirements. The comparison groups resolved, remaining, and new issues. |
 
 Use the [batch walkthrough](../README.md#check-multiple-shots-together) or [BagIt sample](../README.md#check-a-bagit-package-in-the-browser) for owner review. The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) and [M08 progress log](../milestones/M08-package-review/PROGRESS.md) record the verified cases.
 
-Open [the Northline rehearsal guide](../milestones/M13-studio-rehearsal/PLAN.md) to run the initial batch and corrected redelivery. [M13 progress](../milestones/M13-studio-rehearsal/PROGRESS.md) records the results.
+Use [the Northline rehearsal guide](../milestones/M13-studio-rehearsal/PLAN.md) to run the initial batch and compare it with a corrected redelivery. [M14 progress](../milestones/M14-redelivery-comparison/PROGRESS.md) records the comparison checks.

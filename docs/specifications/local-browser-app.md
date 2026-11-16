@@ -16,6 +16,8 @@ Runs with generated requirements also retain the profile identifier and name, sh
 
 **Load run inputs** restores the selected folder and requirements inputs to the form. For an imported shot this includes the original list version, even when a revised CSV is available. For requirements-file runs it selects the recorded file path. The next validation reads the chosen folder and saves a separate run.
 
+**Compare with earlier run** compares saved delivery checks for the same recorded requirements. Open the later result and select an earlier run. UPD matches files by path and frames by sequence and frame number, then shows resolved, remaining, and new issues. A review status counts as an open issue. The comparison uses saved results and confirms the saved requirements bytes and check identities match before reporting changes.
+
 The application writes each report to a temporary file and renames it into history after the write completes. Search and status filters narrow the runs displayed in the browser. The JSON and standalone HTML downloads use saved evidence. File paths in the history and reports are relative to the workspace or delivery root.
 
 A saved run can also be downloaded as an [evidence ZIP](evidence-bundle-0.1.md) that keeps its reports, any stored requirements, and the source details together.

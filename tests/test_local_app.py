@@ -76,6 +76,7 @@ class LocalBrowserAppTests(unittest.TestCase):
                 ("/", "text/html"), ("/app.js", "text/javascript"),
                 ("/batch.js", "text/javascript"), ("/styles.css", "text/css"),
                 ("/verify_evidence.js", "text/javascript"),
+                ("/compare_runs.js", "text/javascript"),
             )
             for path, mime in assets:
                 with self.subTest(path=path):
@@ -217,6 +218,16 @@ class LocalBrowserAppTests(unittest.TestCase):
                         self.assertEqual(redelivery["contract"], run["contract"])
                         self.assertEqual(redelivery["shot_source"], run["shot_source"])
                         self.assertEqual(self.request(server, "GET", f"/api/runs/{run['id']}")[1], run)
+                        compare = f"/api/runs/{redelivery['id']}/compare?previous={run['id']}"
+                        status, difference, _ = self.request(server, "GET", compare)
+                        self.assertEqual((status, difference["checked"]), (200, 8))
+                        self.assertEqual(difference["resolved"], [{
+                            "path": f"images/{shot}.{issues[0][0]}.exr",
+                            "previous_code": issues[0][1],
+                            "current_code": "match",
+                        }])
+                        self.assertEqual(difference["remaining"], [])
+                        self.assertEqual(difference["new_issues"], [])
 
     @unittest.skipUnless(BAGIT_INSTALLED and OPENEXR_INSTALLED, "install the BagIt and EXR requirements")
     def test_bagit_checks_keep_both_outcomes_in_the_browser_and_downloads(self):

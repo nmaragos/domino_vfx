@@ -11,6 +11,7 @@ from .delivery import unique_object
 from .evidence_verification import MAX_BUNDLE_BYTES, verify_evidence_bundle
 from .html_report import render_html
 from .run_evidence import build_evidence_bundle, json_bytes, saved_requirements
+from .run_comparison import compare_saved_runs
 from .run_workspace import RunWorkspace
 from .shot_lists import CSV_FIELDS, MAX_CSV_BYTES, inspect_shot_list
 from .show_requirements import IMPORTED_SHOT_FIELDS, SHOT_FIELDS
@@ -22,8 +23,9 @@ ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/batch.js": ("batch.js", "text/javascript; charset=utf-8"),
     "/verify_evidence.js": ("verify_evidence.js", "text/javascript; charset=utf-8"),
+    "/compare_runs.js": ("compare_runs.js", "text/javascript; charset=utf-8"),
 }
-RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract|evidence))?")
+RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract|evidence|compare))?")
 SHOT_LIST_PATH = re.compile(r"/api/shot-lists/([0-9a-f]{32})")
 MAX_REQUEST_BYTES = 16_384
 CSV_COLUMN_PARAMS = {f"{field}_column": field for field in CSV_FIELDS}
@@ -122,6 +124,12 @@ class LocalHandler(BaseHTTPRequestHandler):
             elif export == "evidence":
                 content = build_evidence_bundle(record)
                 self.reply(HTTPStatus.OK, content, "application/zip", filename=f"upd-{run_id}.zip")
+            elif export == "compare":
+                query = parse_qs(url.query, keep_blank_values=True, max_num_fields=1)
+                previous_id = query.get("previous", [])
+                if len(previous_id) != 1 or not previous_id[0]:
+                    raise ValueError("Choose an earlier saved run.")
+                self.reply_json(HTTPStatus.OK, compare_saved_runs(workspace.load(previous_id[0]), record))
             else:
                 self.reply_json(HTTPStatus.OK, record)
             return

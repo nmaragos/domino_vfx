@@ -12,4 +12,6 @@ In the project workspace, choose **Load studio rehearsal**, **Validate multiple 
 
 Reopen either failed run and choose **Load run inputs**. Set the folder to `fixtures/rehearsal/redelivery`, preview the checks, and run. The redelivery contains corrected sequences for the two affected shots. Their new results should pass using the same requirements and CSV rows.
 
+On the corrected result, choose **Compare with earlier run** to see the original issue move to **Resolved**.
+
 The fixtures are synthetic. Run `uv run python tools/generate_rehearsal.py` to rebuild the local EXRs with the pinned EXR dependencies. See [progress](PROGRESS.md) for observed results.

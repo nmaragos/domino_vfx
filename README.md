@@ -35,7 +35,7 @@ The requirements file and delivery stay on your machine. Results are saved under
 
 ### Try a studio handoff
 
-Select **Load studio rehearsal**, then **Validate multiple shots → Select all → Start validation**. This loads Northline, a fictional three-shot handoff with two handle frames at each end. The batch includes a complete shot, a missing tail frame, and an EXR missing its blue channel. Reopen either failed run and choose **Load run inputs**. Browse to `fixtures/rehearsal/redelivery`, preview the checks, and run again. See [the rehearsal guide](milestones/M13-studio-rehearsal/PLAN.md) for the ranges and expected results.
+Select **Load studio rehearsal**, then **Validate multiple shots → Select all → Start validation**. This loads Northline, a fictional three-shot handoff with two handle frames at each end. The batch includes a complete shot, a missing tail frame, and an EXR missing its blue channel. Reopen either failed run and choose **Load run inputs**. Browse to `fixtures/rehearsal/redelivery`, preview the checks, and run again. In the passing result, choose **Compare with earlier run** and select the original failure. See [the rehearsal guide](milestones/M13-studio-rehearsal/PLAN.md) for the ranges and expected results.
 
 ### Check a BagIt package in the browser
 
