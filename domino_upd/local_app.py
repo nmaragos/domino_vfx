@@ -22,6 +22,7 @@ ASSETS = {
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/batch.js": ("batch.js", "text/javascript; charset=utf-8"),
+    "/batch_summary.js": ("batch_summary.js", "text/javascript; charset=utf-8"),
     "/verify_evidence.js": ("verify_evidence.js", "text/javascript; charset=utf-8"),
     "/compare_runs.js": ("compare_runs.js", "text/javascript; charset=utf-8"),
 }

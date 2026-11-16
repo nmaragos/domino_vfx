@@ -2,7 +2,7 @@
 
 Updated 2026-11-16.
 
-**Latest milestone:** [M15 Comparison Export](../milestones/M15-comparison-export/PLAN.md)
+**Latest milestone:** [M16 Batch Summary](../milestones/M16-batch-summary/PLAN.md)
 
 | State | Work |
 | --- | --- |
@@ -22,9 +22,14 @@ Updated 2026-11-16.
 | M13 verified | The fictional Northline handoff produced one pass, a missing tail handle, and a channel mismatch. Both corrected shots passed with the original contracts. |
 | M14 verified | A corrected delivery can be compared with an earlier saved run that used the same requirements. The comparison groups resolved, remaining, and new issues. |
 | M15 verified | A successful comparison can be downloaded as standalone HTML. It includes both run outcomes and the issues in each group. |
+| M16 verified | Completed and stopped batches can be downloaded as standalone HTML, with one row for each selected shot. |
 
 Use the [batch walkthrough](../README.md#check-multiple-shots-together) or [BagIt sample](../README.md#check-a-bagit-package-in-the-browser) for owner review. The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) and [M08 progress log](../milestones/M08-package-review/PROGRESS.md) record the verified cases.
 
 Use [the Northline rehearsal guide](../milestones/M13-studio-rehearsal/PLAN.md) to run the initial batch and compare it with a corrected redelivery. [M14 progress](../milestones/M14-redelivery-comparison/PROGRESS.md) records the comparison checks.
 
 Use **Download comparison HTML** in the comparison dialog to share those results. [M15 progress](../milestones/M15-comparison-export/PROGRESS.md) records the download and offline checks.
+
+The [local operator pilot](local-pilot.md) walks through Northline in a separate workspace. [M16 progress](../milestones/M16-batch-summary/PROGRESS.md) records the batch summary checks.
+
+The synthetic pilot is verified. The owner’s workflow trial is pending. The next decision is whether to pilot the browser workflow with an owner-approved sample handoff or scope an initial Nuke or Houdini integration.

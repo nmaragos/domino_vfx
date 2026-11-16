@@ -1,3 +1,5 @@
+import { renderBatchSummary } from "./batch_summary.js";
+
 const resultLabels = { pass: "Pass", fail: "Fail", review: "Review" };
 
 function shotRow(shot) {
@@ -29,7 +31,7 @@ function shotRow(shot) {
   const error = row.querySelector(".batch-error");
   const view = row.querySelector("button");
   view.setAttribute("aria-label", `View result for ${shot.shot}`);
-  return { row, input, badge, result, error, view };
+  return { shot, row, input, badge, result, error, view };
 }
 
 export function openBatchDialog({ profileName, fileName, deliveryLabel, shots, submit, showRun, onComplete }) {
@@ -67,6 +69,7 @@ export function openBatchDialog({ profileName, fileName, deliveryLabel, shots, s
       </div>
       <button class="button button-primary" id="batch-start" type="button">Start validation</button>
       <button class="button button-secondary" id="batch-stop" type="button" hidden>Stop after current shot</button>
+      <a class="button button-secondary" id="batch-download" download="upd-batch-summary.html" hidden>Download batch summary</a>
     </footer>`;
 
   dialog.querySelector("#batch-profile").textContent = profileName;
@@ -85,6 +88,7 @@ export function openBatchDialog({ profileName, fileName, deliveryLabel, shots, s
   const start = dialog.querySelector("#batch-start");
   const stop = dialog.querySelector("#batch-stop");
   const close = dialog.querySelector("#batch-close");
+  const download = dialog.querySelector("#batch-download");
   const progress = dialog.querySelector("#batch-progress");
   const progressBar = dialog.querySelector("#batch-progress-bar");
   let running = false;
@@ -111,7 +115,10 @@ export function openBatchDialog({ profileName, fileName, deliveryLabel, shots, s
   dialog.addEventListener("cancel", (event) => {
     if (running) event.preventDefault();
   });
-  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.addEventListener("close", () => {
+    if (download.hasAttribute("href")) URL.revokeObjectURL(download.href);
+    dialog.remove();
+  }, { once: true });
   stop.addEventListener("click", () => {
     stopRequested = true;
     stop.disabled = true;
@@ -141,21 +148,25 @@ export function openBatchDialog({ profileName, fileName, deliveryLabel, shots, s
     });
 
     let processed = 0;
+    const summaryRows = [];
     const outcomes = { Pass: 0, Fail: 0, Review: 0, "Request error": 0 };
-    for (const { input, badge, error, view } of selected) {
+    for (const { shot, badge, error, view } of selected) {
+      const summary = { ...shot, status: "Not started", runId: null, error: null };
+      summaryRows.push(summary);
       if (stopRequested) {
-        badge.textContent = "Not started";
+        badge.textContent = summary.status;
         continue;
       }
 
-      const shot = input.value;
       badge.textContent = "Validating";
-      progressText = `${processed} of ${selected.length} processed. Validating ${shot}.`;
+      progressText = `${processed} of ${selected.length} processed. Validating ${shot.shot}.`;
       progress.textContent = progressText;
 
       try {
-        const run = await submit(shot);
+        const run = await submit(shot.shot);
         const result = resultLabels[run.report.status];
+        summary.status = result;
+        summary.runId = run.id;
         outcomes[result] += 1;
         badge.textContent = result;
         badge.classList.add(`status-${run.report.status}`);
@@ -165,8 +176,10 @@ export function openBatchDialog({ profileName, fileName, deliveryLabel, shots, s
           showRun(run.id);
         });
       } catch (failure) {
+        summary.status = "Request error";
+        summary.error = failure.message;
         outcomes["Request error"] += 1;
-        badge.textContent = "Request error";
+        badge.textContent = summary.status;
         badge.classList.add("status-fail");
         error.textContent = failure.message;
         error.hidden = false;
@@ -182,13 +195,17 @@ export function openBatchDialog({ profileName, fileName, deliveryLabel, shots, s
       input.disabled = true;
       view.disabled = view.hidden;
     });
-    const disposition = processed === selected.length ? "Batch complete" : "Batch stopped";
+    const completed = processed === selected.length;
+    const disposition = completed ? "Batch complete" : "Batch stopped";
     const counts = Object.entries(outcomes)
       .filter(([, count]) => count > 0)
       .map(([label, count]) => `${label} ${count}`);
     progress.textContent = `${disposition}. ${processed} of ${selected.length} processed. ${counts.join(" · ")}`;
     if (document.activeElement === stop || document.activeElement === progress) close.focus();
     stop.hidden = true;
+    const html = renderBatchSummary({ profileName, fileName, deliveryLabel, completed, rows: summaryRows });
+    download.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    download.hidden = false;
     await onComplete();
   });
 

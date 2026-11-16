@@ -17,6 +17,8 @@
 | M13 · Studio rehearsal | Exercise a production-style handoff and corrected redelivery using synthetic files | Start from a shot export, distinguish missing frames from channel mismatches, and confirm both repairs with the original requirements. | Verified locally. Ready for owner use. |
 | M14 · Redelivery comparison | Compare two saved delivery runs with the same requirements | Show resolved, remaining, and new issues while preserving both reports. | Verified locally. Ready for owner use. |
 | M15 · Comparison export | Download a standalone HTML comparison | Open the summary offline and trace each issue to the two saved runs. | Verified locally. Ready for owner use. |
+| M16 · Batch summary | Download one offline summary for the selected shots | Review a completed and stopped batch, including request errors, unstarted shots, and saved run IDs. | Verified locally. Ready for owner use. |
+| Local operator pilot | Run the delivery, repair, and evidence workflow in a fresh workspace | Verify that exports open offline and saved results can be reopened after a restart. | Verified with Northline. Owner trial pending. |
 | Publication decision | Decide whether external specification work is justified | Review interoperability results, adopter demand, and maintenance ownership. | Deferred. |
 
 See [status](STATUS.md) for the latest milestone and its verification results.

@@ -35,6 +35,8 @@ The requirements file and delivery stay on your machine. Results are saved under
 
 ### Try a studio handoff
 
+Use the [local operator pilot checklist](docs/local-pilot.md) for an isolated workspace and review steps.
+
 Select **Load studio rehearsal**, then **Validate multiple shots → Select all → Start validation**. This loads Northline, a fictional three-shot handoff with two handle frames at each end. The batch includes a complete shot, a missing tail frame, and an EXR missing its blue channel. Reopen either failed run and choose **Load run inputs**. Browse to `fixtures/rehearsal/redelivery`, preview the checks, and run again. In the passing result, choose **Compare with earlier run** and select the original failure. See [the rehearsal guide](milestones/M13-studio-rehearsal/PLAN.md) for the ranges and expected results.
 
 Choose **Download comparison HTML** to share the two run outcomes and the list of resolved, remaining, and new issues. The recipient can open the file in a browser offline.
@@ -62,6 +64,8 @@ When a revised export arrives, use **Reuse mapping** in the column dialog to fil
 ### Check multiple shots together
 
 With the shot list, show profile, and delivery folder selected, choose **Validate multiple shots**. Select the shots that use that folder, then choose **Start validation**. To stop, choose **Stop after current shot**. Open an individual result from the batch or find it later in **Saved runs**.
+
+Choose **Download batch summary** when the batch finishes or stops. The HTML opens offline and includes the outcomes, saved run IDs, request errors, and any selected shots that were left unstarted.
 
 ### Reuse the sample profile for a second shot
 

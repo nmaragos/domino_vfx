@@ -32,6 +32,8 @@ Select one imported shot list, show profile, and shared delivery folder. **Valid
 
 **Stop after current shot** waits for the active request, then ends the queue. The dialog shows outcomes while open. If the tab closes, reopen **Saved runs** to find validations that already saved a result.
 
+**Download batch summary** becomes available in the dialog when the batch completes or stops. It downloads standalone HTML with the show profile, shot list, shared delivery folder, and one row per selected shot. Rows include the recorded outcome and saved run ID, the request error, or **Not started**. The summary describes that batch session. Download it before closing the dialog.
+
 ## BagIt package validation
 
 Choose **BagIt package** for an unpacked local package and select an existing requirements file. The [BagIt handoff validator](bagit-handoff-0.1.md) checks the package first and runs delivery validation on its payload when package validation passes. The saved run retains both stage outcomes and the source requirements bytes. **Load run inputs** restores the package form and its selections. The JSON and HTML downloads include package evidence and any delivery evidence produced by the run.

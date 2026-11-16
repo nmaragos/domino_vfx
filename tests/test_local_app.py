@@ -75,6 +75,7 @@ class LocalBrowserAppTests(unittest.TestCase):
             assets = (
                 ("/", "text/html"), ("/app.js", "text/javascript"),
                 ("/batch.js", "text/javascript"), ("/styles.css", "text/css"),
+                ("/batch_summary.js", "text/javascript"),
                 ("/verify_evidence.js", "text/javascript"),
                 ("/compare_runs.js", "text/javascript"),
             )
