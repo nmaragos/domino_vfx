@@ -37,6 +37,8 @@ The requirements file and delivery stay on your machine. Results are saved under
 
 Select **Load studio rehearsal**, then **Validate multiple shots → Select all → Start validation**. This loads Northline, a fictional three-shot handoff with two handle frames at each end. The batch includes a complete shot, a missing tail frame, and an EXR missing its blue channel. Reopen either failed run and choose **Load run inputs**. Browse to `fixtures/rehearsal/redelivery`, preview the checks, and run again. In the passing result, choose **Compare with earlier run** and select the original failure. See [the rehearsal guide](milestones/M13-studio-rehearsal/PLAN.md) for the ranges and expected results.
 
+Choose **Download comparison HTML** to share the two run outcomes and the list of resolved, remaining, and new issues. The recipient can open the file in a browser offline.
+
 ### Check a BagIt package in the browser
 
 Install the local BagIt validator in the same `uv` environment as the app.

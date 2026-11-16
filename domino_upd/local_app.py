@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .delivery import unique_object
 from .evidence_verification import MAX_BUNDLE_BYTES, verify_evidence_bundle
-from .html_report import render_html
+from .html_report import render_comparison_html, render_html
 from .run_evidence import build_evidence_bundle, json_bytes, saved_requirements
 from .run_comparison import compare_saved_runs
 from .run_workspace import RunWorkspace
@@ -25,7 +25,7 @@ ASSETS = {
     "/verify_evidence.js": ("verify_evidence.js", "text/javascript; charset=utf-8"),
     "/compare_runs.js": ("compare_runs.js", "text/javascript; charset=utf-8"),
 }
-RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract|evidence|compare))?")
+RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract|evidence|compare|compare-html))?")
 SHOT_LIST_PATH = re.compile(r"/api/shot-lists/([0-9a-f]{32})")
 MAX_REQUEST_BYTES = 16_384
 CSV_COLUMN_PARAMS = {f"{field}_column": field for field in CSV_FIELDS}
@@ -124,12 +124,20 @@ class LocalHandler(BaseHTTPRequestHandler):
             elif export == "evidence":
                 content = build_evidence_bundle(record)
                 self.reply(HTTPStatus.OK, content, "application/zip", filename=f"upd-{run_id}.zip")
-            elif export == "compare":
+            elif export in ("compare", "compare-html"):
                 query = parse_qs(url.query, keep_blank_values=True, max_num_fields=1)
-                previous_id = query.get("previous", [])
-                if len(previous_id) != 1 or not previous_id[0]:
+                previous_ids = query.get("previous", [])
+                if len(previous_ids) != 1 or not previous_ids[0]:
                     raise ValueError("Choose an earlier saved run.")
-                self.reply_json(HTTPStatus.OK, compare_saved_runs(workspace.load(previous_id[0]), record))
+                previous_id = previous_ids[0]
+                comparison = compare_saved_runs(workspace.load(previous_id), record)
+                if export == "compare-html":
+                    self.reply(
+                        HTTPStatus.OK, render_comparison_html(comparison).encode("utf-8"),
+                        "text/html; charset=utf-8", filename=f"upd-compare-{previous_id}-{run_id}.html",
+                    )
+                else:
+                    self.reply_json(HTTPStatus.OK, comparison)
             else:
                 self.reply_json(HTTPStatus.OK, record)
             return

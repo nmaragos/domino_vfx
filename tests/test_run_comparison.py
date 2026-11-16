@@ -1,6 +1,7 @@
 from copy import deepcopy
 import unittest
 
+from domino_upd.html_report import render_comparison_html
 from domino_upd.run_comparison import compare_saved_runs
 
 
@@ -41,6 +42,19 @@ class RunComparisonTests(unittest.TestCase):
             ["fixed.txt", "still.txt", "new.txt"],
         )
         self.assertEqual(result["remaining"][0]["current_code"], "unreadable")
+
+    def test_comparison_html_escapes_saved_values(self):
+        path = "payload/<img src=x onerror=alert(1)>.txt"
+        earlier = saved_run("2026-11-16T08:00:00+00:00", [(path, "fail", "missing")])
+        later = saved_run("2026-11-16T09:00:00+00:00", [(path, "pass", "match")])
+
+        document = render_comparison_html(compare_saved_runs(earlier, later))
+
+        self.assertNotIn("<img", document)
+        self.assertIn("payload/&lt;img src=x onerror=alert(1)&gt;.txt", document)
+        self.assertIn("Resolved (1)", document)
+        self.assertIn("Remaining (0)", document)
+        self.assertIn("New issues (0)", document)
 
     def test_rejects_reversed_order_different_requirements_and_incomplete_evidence(self):
         earlier = saved_run("2026-11-16T08:00:00+00:00", [("fixed.txt", "fail", "missing")])

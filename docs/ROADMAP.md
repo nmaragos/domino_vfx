@@ -16,6 +16,7 @@
 | M12 · Evidence verification | Check a received evidence ZIP in the browser | The reader can distinguish archive integrity from the recorded delivery outcome and identify changed or missing files. | Verified locally. Ready for owner use. |
 | M13 · Studio rehearsal | Exercise a production-style handoff and corrected redelivery using synthetic files | Start from a shot export, distinguish missing frames from channel mismatches, and confirm both repairs with the original requirements. | Verified locally. Ready for owner use. |
 | M14 · Redelivery comparison | Compare two saved delivery runs with the same requirements | Show resolved, remaining, and new issues while preserving both reports. | Verified locally. Ready for owner use. |
+| M15 · Comparison export | Download a standalone HTML comparison | Open the summary offline and trace each issue to the two saved runs. | Verified locally. Ready for owner use. |
 | Publication decision | Decide whether external specification work is justified | Review interoperability results, adopter demand, and maintenance ownership. | Deferred. |
 
-See [status](STATUS.md) for verified work and the [M01 plan](../milestones/M01-delivery-conformance/PLAN.md) for the current milestone.
+See [status](STATUS.md) for the latest milestone and its verification results.

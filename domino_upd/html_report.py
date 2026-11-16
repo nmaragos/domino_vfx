@@ -162,18 +162,14 @@ def _bagit_body(report: dict) -> str:
 """
 
 
-def render_html(report: dict) -> str:
-    """Render saved delivery or BagIt evidence, or raise ValueError for malformed evidence."""
-    if isinstance(report, dict) and "handoff_report_version" in report:
-        body = _bagit_body(report)
-    else:
-        body = _delivery_body(report)
+def _html_document(title: str, body: str) -> str:
+    """Wrap a report body in the shared standalone report shell."""
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delivery conformance report</title>
+<title>{title}</title>
 <style>
   body {{ background: #f7f8fa; color: #18212d; font: 1rem/1.5 system-ui, sans-serif; margin: 0; }}
   main {{ max-width: 84rem; margin: auto; padding: 1rem; }}
@@ -193,9 +189,68 @@ def render_html(report: dict) -> str:
 </head>
 <body>
 <main>
-<h1>Delivery conformance report</h1>
+<h1>{title}</h1>
 {body}
 </main>
 </body>
 </html>
 """
+
+
+def _comparison_summary(summary: dict, location: str) -> str:
+    run_id = _field(summary, "id", str, location)
+    delivery_path = _field(summary, "delivery_path", str, location)
+    status = _status(summary, location)
+    return f"""<section><h2>{location.title()} run</h2><dl>
+<dt>Run ID</dt><dd>{_detail(run_id)}</dd>
+<dt>Status</dt><dd>{status}</dd>
+<dt>Delivery folder</dt><dd>{_detail(delivery_path)}</dd>
+</dl></section>"""
+
+
+def _comparison_group(comparison: dict, name: str, label: str) -> str:
+    items = _field(comparison, name, list, "comparison")
+    rows = []
+    for index, issue in enumerate(items):
+        location = f"comparison.{name}[{index}]"
+        path = _field(issue, "path", str, location)
+        previous_code = _field(issue, "previous_code", str, location)
+        current_code = _field(issue, "current_code", str, location)
+        rows.append(_row(_detail(path), _detail(previous_code), _detail(current_code)))
+    if not rows:
+        return f"<section><h2>{label} (0)</h2><p>No issues in this group.</p></section>"
+    table = _table(label, ("Path", "Earlier code", "Current code"), rows)
+    return f"<section><h2>{label} ({len(rows)})</h2>{table}</section>"
+
+
+def _comparison_body(comparison: dict) -> str:
+    if type(comparison) is not dict:
+        raise ValueError("comparison must be an object")
+    previous = _field(comparison, "previous", dict, "comparison")
+    current = _field(comparison, "current", dict, "comparison")
+    checked = _field(comparison, "checked", int, "comparison")
+    if checked < 0:
+        raise ValueError("comparison.checked must not be negative")
+    check_label = "check" if checked == 1 else "checks"
+    return f"""<p>{checked} {check_label} compared.</p>
+{_comparison_summary(previous, "Earlier")}
+{_comparison_summary(current, "Current")}
+{_comparison_group(comparison, "resolved", "Resolved")}
+{_comparison_group(comparison, "remaining", "Remaining")}
+{_comparison_group(comparison, "new_issues", "New issues")}
+"""
+
+
+def render_html(report: dict) -> str:
+    """Render saved delivery or BagIt evidence, or raise ValueError for malformed evidence."""
+    if isinstance(report, dict) and "handoff_report_version" in report:
+        body = _bagit_body(report)
+    else:
+        body = _delivery_body(report)
+    return _html_document("Delivery conformance report", body)
+
+
+def render_comparison_html(comparison: dict) -> str:
+    """Render a saved-run comparison as a standalone HTML document."""
+    body = _comparison_body(comparison)
+    return _html_document("Redelivery comparison", body)

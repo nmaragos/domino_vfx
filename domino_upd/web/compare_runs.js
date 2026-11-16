@@ -106,6 +106,7 @@ export function openRunComparison({ current, candidates, showRun }) {
         <section id="compare-runs-resolved" class="compare-runs-issues"></section>
         <section id="compare-runs-remaining" class="compare-runs-issues"></section>
         <section id="compare-runs-new" class="compare-runs-issues"></section>
+        <a class="button button-secondary" id="compare-runs-download" download>Download comparison HTML</a>
       </section>
     </div>`;
 
@@ -144,6 +145,8 @@ export function openRunComparison({ current, candidates, showRun }) {
     populateIssues(byId("compare-runs-resolved"), "Resolved", result.resolved);
     populateIssues(byId("compare-runs-remaining"), "Remaining", result.remaining);
     populateIssues(byId("compare-runs-new"), "New issues", result.new_issues);
+    const query = new URLSearchParams({ previous: result.previous.id });
+    byId("compare-runs-download").href = `/api/runs/${encodeURIComponent(result.current.id)}/compare-html?${query}`;
     results.hidden = false;
     results.focus();
   }

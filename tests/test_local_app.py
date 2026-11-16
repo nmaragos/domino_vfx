@@ -181,6 +181,40 @@ class LocalBrowserAppTests(unittest.TestCase):
                 with self.subTest(path=path):
                     self.assertEqual(self.request(server, "GET", path)[0], 404)
 
+    def test_comparison_download_uses_saved_checks_and_rejects_incompatible_runs(self):
+        artifact = self.root / "delivery/payload/empty.txt"
+        artifact.unlink()
+        with self.server() as server:
+            status, earlier, _ = self.request(server, "POST", "/api/runs", INPUTS)
+            self.assertEqual((status, earlier["report"]["status"]), (201, "fail"))
+            artifact.touch()
+            status, later, _ = self.request(server, "POST", "/api/runs", INPUTS)
+            self.assertEqual((status, later["report"]["status"]), (201, "pass"))
+            contract = self.root / "contract.json"
+            contract.write_bytes(contract.read_bytes() + b"\n")
+            status, changed, _ = self.request(server, "POST", "/api/runs", INPUTS)
+            self.assertEqual(status, 201)
+
+            shutil.rmtree(self.root / "delivery")
+            query = f"?previous={earlier['id']}"
+            status, document, headers = self.request(
+                server, "GET", f"/api/runs/{later['id']}/compare-html{query}",
+            )
+            self.assertEqual((status, headers.get_content_type()), (200, "text/html"))
+            self.assertEqual(
+                headers["Content-Disposition"],
+                f'attachment; filename="upd-compare-{earlier["id"]}-{later["id"]}.html"',
+            )
+            for value in ("Resolved", "Remaining", "New issues", "payload/empty.txt", earlier["id"], later["id"]):
+                self.assertIn(value.encode(), document)
+
+            status, error, headers = self.request(
+                server, "GET", f"/api/runs/{changed['id']}/compare-html{query}",
+            )
+            self.assertEqual(status, 400)
+            self.assertIn("same saved requirements", error["error"])
+            self.assertIsNone(headers["Content-Disposition"])
+
     @unittest.skipUnless(OPENEXR_INSTALLED, "install requirements-exr.txt")
     def test_studio_rehearsal_reuses_inputs_and_distinguishes_delivery_failures(self):
         shutil.copytree(FIXTURES / "rehearsal", self.root / "fixtures/rehearsal")
