@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from threading import Lock
 from uuid import uuid4
 
 from .bag_handoff import HandoffReport, validate_bag_handoff
@@ -18,6 +19,15 @@ RUN_ID = re.compile(r"[0-9a-f]{32}")
 HISTORY_DIRECTORY = ".domino-upd"
 PROFILE_DIRECTORY = "profiles"
 SHOT_LIST_DIRECTORY = "shot-lists"
+REHEARSAL_DELIVERY = "fixtures/rehearsal/delivery"
+REHEARSAL_EXPORT = "fixtures/rehearsal/shot-export.csv"
+REHEARSAL_COLUMNS = {"shot": "Shot Name", "first_frame": "Delivery In", "last_frame": "Delivery Out"}
+REHEARSAL_PROFILE = {
+    **{key: value for key, value in SAMPLE_PROFILE.items() if key != "id"},
+    "name": "Northline · Receiver EXR",
+    "width": 1920,
+    "height": 1080,
+}
 
 
 def state_directory(parent: Path, name: str) -> Path:
@@ -61,6 +71,7 @@ class RunWorkspace:
         self.history = state_directory(self.root, HISTORY_DIRECTORY)
         self.profiles = state_directory(self.history, PROFILE_DIRECTORY)
         self.shot_lists = state_directory(self.history, SHOT_LIST_DIRECTORY)
+        self.rehearsal_lock = Lock()
 
     def select(self, relative: object, *, directory: bool) -> Path:
         if not isinstance(relative, str):
@@ -133,7 +144,9 @@ class RunWorkspace:
         return [SAMPLE_PROFILE, *sorted(profiles, key=lambda item: item["name"].casefold())]
 
     def import_shot_list(self, filename: str, content: bytes, columns: dict[str, str] | None = None) -> dict:
-        shot_list = parse_shot_list(filename, content, columns)
+        return self.save_shot_list(parse_shot_list(filename, content, columns))
+
+    def save_shot_list(self, shot_list: dict) -> dict:
         identifier = uuid4().hex
         record = {"id": identifier, "imported_at": created_now(), **shot_list}
         save_record(self.shot_lists, identifier, record)
@@ -141,6 +154,32 @@ class RunWorkspace:
 
     def load_shot_list(self, identifier: str) -> dict:
         return load_record(self.shot_lists, identifier, "Shot list")
+
+    def load_rehearsal(self) -> dict:
+        if (
+            check_path(self.root, REHEARSAL_EXPORT) is not None
+            or check_path(self.root, REHEARSAL_DELIVERY, directory=True) is not None
+        ):
+            raise ValueError("Open the Domino UPD project workspace to use the studio rehearsal.")
+        source = self.root / REHEARSAL_EXPORT
+        content = source.read_bytes()
+        imported = parse_shot_list(source.name, content, REHEARSAL_COLUMNS)
+        with self.rehearsal_lock:
+            profile = next((
+                item for item in self.list_profiles()
+                if all(item.get(key) == value for key, value in REHEARSAL_PROFILE.items())
+            ), None)
+            if profile is None:
+                profile = self.create_profile(REHEARSAL_PROFILE)
+            existing = next((
+                item for item in self.list_shot_lists()
+                if all(item.get(key) == imported[key] for key in ("filename", "sha256", "columns"))
+            ), None)
+            shot_list = (
+                self.load_shot_list(existing["id"]) if existing
+                else self.save_shot_list(imported)
+            )
+        return {"profile": profile, "shot_list": shot_list, "delivery_path": REHEARSAL_DELIVERY}
 
     def list_shot_lists(self) -> list[dict]:
         summaries = []

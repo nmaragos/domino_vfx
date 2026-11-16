@@ -2,7 +2,7 @@
 
 Updated 2026-11-16.
 
-**Active milestone:** [M12 Evidence Verification](../milestones/M12-evidence-verification/PLAN.md)
+**Active milestone:** [M13 Studio Rehearsal](../milestones/M13-studio-rehearsal/PLAN.md)
 
 | State | Work |
 | --- | --- |
@@ -19,7 +19,8 @@ Updated 2026-11-16.
 | M10 verified | A revised CSV can reuse a compatible mapping. The operator confirms the columns while UPD saves the new file as its own import. |
 | M11 verified | An evidence ZIP contains saved reports, available requirements, and an input and checksum manifest. |
 | M12 verified | Browser verification checks the ZIP against its manifest and shows the recorded validation outcome separately. Altered and missing files are identified. |
+| M13 verified | The fictional Northline handoff produced one pass, a missing tail handle, and a channel mismatch. Both corrected shots passed with the original contracts. |
 
 Use the [batch walkthrough](../README.md#check-multiple-shots-together) or [BagIt sample](../README.md#check-a-bagit-package-in-the-browser) for owner review. The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) and [M08 progress log](../milestones/M08-package-review/PROGRESS.md) record the verified cases.
 
-See [M10 progress](../milestones/M10-mapping-reuse/PROGRESS.md) for revised CSV behavior, [M11 progress](../milestones/M11-evidence-bundle/PROGRESS.md) for bundle contents, and [M12 progress](../milestones/M12-evidence-verification/PROGRESS.md) for verification results. A representative delivery and its expected range will guide the first production-specific workflow.
+Open [the Northline rehearsal guide](../milestones/M13-studio-rehearsal/PLAN.md) to run the initial batch and corrected redelivery. [M13 progress](../milestones/M13-studio-rehearsal/PROGRESS.md) records the results.

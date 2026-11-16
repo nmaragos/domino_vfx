@@ -180,6 +180,44 @@ class LocalBrowserAppTests(unittest.TestCase):
                 with self.subTest(path=path):
                     self.assertEqual(self.request(server, "GET", path)[0], 404)
 
+    @unittest.skipUnless(OPENEXR_INSTALLED, "install requirements-exr.txt")
+    def test_studio_rehearsal_reuses_inputs_and_distinguishes_delivery_failures(self):
+        shutil.copytree(FIXTURES / "rehearsal", self.root / "fixtures/rehearsal")
+        with self.server() as server:
+            status, rehearsal, _ = self.request(server, "POST", "/api/rehearsal", {})
+            self.assertEqual(status, 200)
+            self.assertEqual(self.request(server, "POST", "/api/rehearsal", {})[1], rehearsal)
+            self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
+            profile, shot_list = rehearsal["profile"], rehearsal["shot_list"]
+            self.assertEqual((profile["width"], profile["height"]), (1920, 1080))
+            self.assertEqual(shot_list["columns"]["first_frame"], "Delivery In")
+            expected = (
+                ("NTH_010_0010", "pass", []),
+                ("NTH_010_0020", "fail", [(1018, "missing")]),
+                ("NTH_020_0010", "fail", [(1025, "header_mismatch")]),
+            )
+            for shot, outcome, issues in expected:
+                with self.subTest(shot=shot):
+                    inputs = {
+                        "profile_id": profile["id"],
+                        "shot_list_id": shot_list["id"],
+                        "shot": shot,
+                        "delivery_path": rehearsal["delivery_path"],
+                    }
+                    status, run, _ = self.request(server, "POST", "/api/runs", inputs)
+                    self.assertEqual((status, run["report"]["status"]), (201, outcome))
+                    frames = run["report"]["sequences"][0]["frames"]
+                    self.assertEqual(len(frames), 8)
+                    self.assertEqual([(frame["frame"], frame["code"]) for frame in frames if frame["status"] != "pass"], issues)
+                    if outcome == "fail":
+                        status, redelivery, _ = self.request(server, "POST", "/api/runs", {
+                            **inputs, "delivery_path": "fixtures/rehearsal/redelivery",
+                        })
+                        self.assertEqual((status, redelivery["report"]["status"]), (201, "pass"))
+                        self.assertEqual(redelivery["contract"], run["contract"])
+                        self.assertEqual(redelivery["shot_source"], run["shot_source"])
+                        self.assertEqual(self.request(server, "GET", f"/api/runs/{run['id']}")[1], run)
+
     @unittest.skipUnless(BAGIT_INSTALLED and OPENEXR_INSTALLED, "install the BagIt and EXR requirements")
     def test_bagit_checks_keep_both_outcomes_in_the_browser_and_downloads(self):
         contract = FIXTURES / "exr/contract.json"

@@ -9,6 +9,7 @@ const setupForm = byId("setup-form");
 const setupModes = byId("setup-modes");
 const deliveryFields = byId("delivery-fields");
 const sampleButton = byId("load-sample");
+const rehearsalButton = byId("load-rehearsal");
 const requirementsButton = byId("choose-requirements");
 const deliveryButton = byId("choose-delivery");
 const runButton = byId("run");
@@ -102,6 +103,7 @@ let pendingShotListFile = null;
 let manualShot = null;
 let running = false;
 let loadingRunInputs = false;
+let loadingRehearsal = false;
 let displayedRun = null;
 let reportRequest = 0;
 let historyRequest = 0;
@@ -169,7 +171,7 @@ function updateSetup() {
   const generated = setupMode === "delivery";
   const bag = setupMode === "bag";
   const folder = bag ? bagPath : deliveryPath;
-  const busy = running || loadingRunInputs || importingShotList;
+  const busy = running || loadingRunInputs || importingShotList || loadingRehearsal;
   deliveryFields.hidden = !generated;
   deliveryFields.disabled = !generated || busy;
   setupModes.disabled = busy;
@@ -189,6 +191,7 @@ function updateSetup() {
   previewButton.disabled = busy || previewing || !deliveryDetailsReady();
   previewButton.textContent = previewing ? "Loading checks…" : "Preview checks";
   sampleButton.disabled = busy || (generated && loadingProfiles);
+  rehearsalButton.disabled = busy || loadingProfiles || loadingShotLists;
   requirementsButton.disabled = busy;
   deliveryButton.disabled = busy;
   loadRunInputs.disabled = busy || loadingProfiles || loadingShotLists;
@@ -642,6 +645,31 @@ sampleButton.addEventListener("click", () => {
     previewRequirements();
   }
   updateSetup();
+});
+
+rehearsalButton.addEventListener("click", async () => {
+  if (rehearsalButton.disabled) return;
+  loadingRehearsal = true;
+  updateSetup();
+  feedback(setupFeedback, "Loading the studio rehearsal…");
+  try {
+    const { profile, shot_list, delivery_path } = await post("/api/rehearsal", {});
+    setupMode = "delivery";
+    setupModes.querySelector('input[value="delivery"]').checked = true;
+    deliveryPath = delivery_path;
+    profiles.set(profile.id, profile);
+    renderProfiles(profile.id);
+    if (!shotLists.some(({ id }) => id === shot_list.id)) shotLists.unshift(shot_list);
+    shotListRequest += 1;
+    renderShotLists(shot_list.id);
+    showShotList(shot_list);
+    feedback(setupFeedback, "Northline is ready. Choose a shot or validate all three together.");
+  } catch (error) {
+    feedback(setupFeedback, error.message, true);
+  } finally {
+    loadingRehearsal = false;
+    updateSetup();
+  }
 });
 
 setupModes.addEventListener("change", (event) => {

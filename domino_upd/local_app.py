@@ -153,6 +153,10 @@ class LocalHandler(BaseHTTPRequestHandler):
                 raise ValueError("Choose an evidence ZIP file.")
             content = self.read_body(MAX_BUNDLE_BYTES, "Choose a non-empty evidence ZIP up to 32 MiB.")
             self.reply_json(HTTPStatus.OK, verify_evidence_bundle(content))
+        elif self.path == "/api/rehearsal":
+            if self.read_json():
+                raise ValueError("Load the studio rehearsal using the bundled inputs.")
+            self.reply_json(HTTPStatus.OK, workspace.load_rehearsal())
         elif url.path in ("/api/shot-lists", "/api/shot-lists/preview"):
             self.accept_shot_list(url.path, url.query)
         elif self.path == "/api/profiles":

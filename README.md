@@ -33,6 +33,10 @@ Use **Verify evidence ZIP** in the app header to check a ZIP you receive. UPD sh
 
 The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
 
+### Try a studio handoff
+
+Select **Load studio rehearsal**, then **Validate multiple shots → Select all → Start validation**. This loads Northline, a fictional three-shot handoff with two handle frames at each end. The batch includes a complete shot, a missing tail frame, and an EXR missing its blue channel. Reopen either failed run and choose **Load run inputs**. Browse to `fixtures/rehearsal/redelivery`, preview the checks, and run again. See [the rehearsal guide](milestones/M13-studio-rehearsal/PLAN.md) for the ranges and expected results.
+
 ### Check a BagIt package in the browser
 
 Install the local BagIt validator in the same `uv` environment as the app.
