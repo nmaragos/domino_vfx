@@ -8,6 +8,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from .delivery import unique_object
+from .evidence_verification import MAX_BUNDLE_BYTES, verify_evidence_bundle
 from .html_report import render_html
 from .run_evidence import build_evidence_bundle, json_bytes, saved_requirements
 from .run_workspace import RunWorkspace
@@ -20,6 +21,7 @@ ASSETS = {
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/batch.js": ("batch.js", "text/javascript; charset=utf-8"),
+    "/verify_evidence.js": ("verify_evidence.js", "text/javascript; charset=utf-8"),
 }
 RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract|evidence))?")
 SHOT_LIST_PATH = re.compile(r"/api/shot-lists/([0-9a-f]{32})")
@@ -146,7 +148,12 @@ class LocalHandler(BaseHTTPRequestHandler):
     def post_resource(self):
         workspace = self.server.workspace
         url = urlsplit(self.path)
-        if url.path in ("/api/shot-lists", "/api/shot-lists/preview"):
+        if self.path == "/api/evidence/verify":
+            if self.headers.get_content_type() != "application/zip":
+                raise ValueError("Choose an evidence ZIP file.")
+            content = self.read_body(MAX_BUNDLE_BYTES, "Choose a non-empty evidence ZIP up to 32 MiB.")
+            self.reply_json(HTTPStatus.OK, verify_evidence_bundle(content))
+        elif url.path in ("/api/shot-lists", "/api/shot-lists/preview"):
             self.accept_shot_list(url.path, url.query)
         elif self.path == "/api/profiles":
             self.reply_json(HTTPStatus.CREATED, workspace.create_profile(self.read_json()))

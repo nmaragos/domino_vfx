@@ -56,7 +56,7 @@ class LocalBrowserAppTests(unittest.TestCase):
             headers = dict(headers or {})
             body = None
             if isinstance(payload, bytes):
-                headers["Content-Type"] = "text/csv"
+                headers.setdefault("Content-Type", "text/csv")
                 body = payload
             elif payload is not None:
                 headers["Content-Type"] = "application/json"
@@ -75,6 +75,7 @@ class LocalBrowserAppTests(unittest.TestCase):
             assets = (
                 ("/", "text/html"), ("/app.js", "text/javascript"),
                 ("/batch.js", "text/javascript"), ("/styles.css", "text/css"),
+                ("/verify_evidence.js", "text/javascript"),
             )
             for path, mime in assets:
                 with self.subTest(path=path):
@@ -141,6 +142,12 @@ class LocalBrowserAppTests(unittest.TestCase):
                 status, archive, headers = self.request(server, "GET", path + "/evidence")
                 self.assertEqual((status, headers.get_content_type()), (200, "application/zip"))
                 self.assertIn(".zip", headers["Content-Disposition"])
+                status, verified, _ = self.request(
+                    server, "POST", "/api/evidence/verify", archive, {"Content-Type": "application/zip"},
+                )
+                self.assertEqual((status, verified["status"], verified["run_status"]), (
+                    200, "pass", record["report"]["status"],
+                ))
                 with ZipFile(BytesIO(archive)) as bundle:
                     manifest = json.loads(bundle.read("manifest.json"))
                     self.assertEqual(manifest["run_id"], record["id"])

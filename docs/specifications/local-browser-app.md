@@ -20,6 +20,8 @@ The application writes each report to a temporary file and renames it into histo
 
 A saved run can also be downloaded as an [evidence ZIP](evidence-bundle-0.1.md) that keeps its reports, any stored requirements, and the source details together.
 
+**Verify evidence ZIP** checks the files in a received bundle against its manifest and displays the prior validation outcome. This is a separate read-only action from running validation against a delivery.
+
 ## Batch validation
 
 Select one imported shot list, show profile, and shared delivery folder. **Validate multiple shots** opens the shot selection dialog. The browser starts one validation at a time. Each completed validation saves an individual run with its imported source and generated contract. A request error appears on its row, and the browser continues to the next selected shot.

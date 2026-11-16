@@ -29,6 +29,8 @@ Search **Saved runs** by shot or delivery and filter by outcome. Open a result t
 
 Use **Download evidence ZIP** to keep the reports, saved requirements, and a manifest of inputs and file checksums together. See the [bundle contents](docs/specifications/evidence-bundle-0.1.md).
 
+Use **Verify evidence ZIP** in the app header to check a ZIP you receive. UPD shows which files match the manifest, alongside the recorded delivery outcome.
+
 The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
 
 ### Check a BagIt package in the browser

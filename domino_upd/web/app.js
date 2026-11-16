@@ -1,8 +1,10 @@
 "use strict";
 
 import { openBatchDialog } from "./batch.js";
+import { openEvidenceVerifier } from "./verify_evidence.js";
 
 const byId = (id) => document.getElementById(id);
+byId("verify-evidence").addEventListener("click", openEvidenceVerifier);
 const setupForm = byId("setup-form");
 const setupModes = byId("setup-modes");
 const deliveryFields = byId("delivery-fields");
