@@ -2,7 +2,7 @@
 
 Updated 2026-11-15.
 
-**Active milestone:** [M09 Shot Column Mapping](../milestones/M09-shot-column-mapping/PLAN.md)
+**Active milestone:** [M11 Evidence Bundle](../milestones/M11-evidence-bundle/PLAN.md)
 
 | State | Work |
 | --- | --- |
@@ -16,7 +16,9 @@ Updated 2026-11-15.
 | M07 verified | The browser checks selected imported shots as a batch, filters saved runs, and downloads standalone HTML. New requirements-file runs store an exact copy of their source contract. |
 | M08 verified | The browser checks BagIt package integrity and delivery conformance separately. Both stages stay visible in saved runs and in JSON and HTML downloads. |
 | M09 verified | CSV import previews its headings and sample rows. The operator can choose which columns define the shot and delivery range. Saved runs retain those column names with the imported values. |
+| M10 verified | A revised CSV can reuse a compatible mapping. The operator confirms the columns while UPD saves the new file as its own import. |
+| M11 verified | An evidence ZIP contains saved reports, available requirements, and an input and checksum manifest. |
 
 Use the [batch walkthrough](../README.md#check-multiple-shots-together) or [BagIt sample](../README.md#check-a-bagit-package-in-the-browser) for owner review. The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) and [M08 progress log](../milestones/M08-package-review/PROGRESS.md) record the verified cases.
 
-Try [the sample CSV exports](../README.md#pick-a-shot-from-a-csv). The [M09 progress log](../milestones/M09-shot-column-mapping/PROGRESS.md) records the verified mapping and browser behavior. A direct production-system adapter can be considered when a source and its intended field meanings are known.
+See [M10 progress](../milestones/M10-mapping-reuse/PROGRESS.md) for revised CSV behavior and [M11 progress](../milestones/M11-evidence-bundle/PROGRESS.md) for evidence bundle verification.

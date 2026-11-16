@@ -27,6 +27,8 @@ To correct a failed delivery, open it under **Saved runs** and choose **Load run
 
 Search **Saved runs** by shot or delivery and filter by outcome. Open a result to download an HTML report or its JSON evidence. **View saved requirements** has the generated contract or the original requirements file saved with a new run.
 
+Use **Download evidence ZIP** to keep the reports, saved requirements, and a manifest of inputs and file checksums together. See the [bundle contents](docs/specifications/evidence-bundle-0.1.md).
+
 The requirements file and delivery stay on your machine. Results are saved under `.domino-upd` in the chosen workspace, so start the app with the same workspace to see its history. Use Ctrl+C in the terminal to stop the app. See the [browser workflow](docs/specifications/local-browser-app.md) for workspace and history details.
 
 ### Check a BagIt package in the browser
@@ -46,6 +48,8 @@ Choose **Load sample**, then **Import shot list CSV**. Open the bundled [shots.c
 For the second sample, choose **shot_020** and keep the same delivery folder. Its imported range is 1010–1011. Preview and run again. Each result shows the imported filename and range under **Saved runs**. Expand **View shot list source** for the import ID and file fingerprint. The [shot list format](docs/specifications/shot-list-import.md) describes how to prepare your own CSV.
 
 To try a CSV with different column names, import [shots-export.csv](fixtures/shots-export.csv). In **Choose CSV columns**, select **Shot Name**, **Delivery In**, and **Delivery Out** for the three fields. The sample also has cut-range columns so you can see the values before choosing which range to check.
+
+When a revised export arrives, use **Reuse mapping** in the column dialog to fill in compatible column choices from an earlier import. Review the current sample rows and click **Import shot list** to save the new version.
 
 ### Check multiple shots together
 

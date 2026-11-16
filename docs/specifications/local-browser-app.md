@@ -18,6 +18,8 @@ Runs with generated requirements also retain the profile identifier and name, sh
 
 The application writes each report to a temporary file and renames it into history after the write completes. Search and status filters narrow the runs displayed in the browser. The JSON and standalone HTML downloads use saved evidence. File paths in the history and reports are relative to the workspace or delivery root.
 
+A saved run can also be downloaded as an [evidence ZIP](evidence-bundle-0.1.md) that keeps its reports, any stored requirements, and the source details together.
+
 ## Batch validation
 
 Select one imported shot list, show profile, and shared delivery folder. **Validate multiple shots** opens the shot selection dialog. The browser starts one validation at a time. Each completed validation saves an individual run with its imported source and generated contract. A request error appears on its row, and the browser continues to the next selected shot.

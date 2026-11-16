@@ -21,7 +21,8 @@ const shotListFeedback = byId("shot-list-feedback");
 const shotListMappingDialog = byId("shot-list-mapping-dialog");
 const shotListMappingForm = byId("shot-list-mapping-form");
 const shotListMappingFields = byId("shot-list-mapping-fields");
-const shotListMappingSelects = [...shotListMappingFields.querySelectorAll("select")];
+const shotListMappingSelects = [...shotListMappingFields.querySelectorAll("select[name]")];
+const shotListMappingReuse = byId("shot-list-mapping-reuse");
 const shotListMappingCancel = byId("shot-list-mapping-cancel");
 const shotListMappingImport = byId("shot-list-mapping-import");
 const shotListMappingFeedback = byId("shot-list-mapping-feedback");
@@ -44,6 +45,7 @@ const reportContent = byId("report-content");
 const reportFeedback = byId("report-feedback");
 const downloadReport = byId("download-report");
 const downloadHtmlReport = byId("download-html-report");
+const downloadEvidence = byId("download-evidence");
 const loadRunInputs = byId("load-run-inputs");
 const picker = byId("picker");
 const pickerTitle = byId("picker-title");
@@ -221,17 +223,27 @@ function option(label, value = "") {
   return item;
 }
 
-function renderShotLists(selected = shotListSelect.value) {
-  const options = document.createDocumentFragment();
+function numberedShotLists() {
   const versions = new Map();
-  const numbered = [...shotLists].reverse().map((list) => {
+  const oldestFirst = [...shotLists].sort((left, right) => (
+    left.imported_at.localeCompare(right.imported_at) || left.id.localeCompare(right.id)
+  ));
+  return oldestFirst.map((list) => {
     const number = (versions.get(list.filename) ?? 0) + 1;
     versions.set(list.filename, number);
     return { list, number };
-  });
-  for (const { list, number } of numbered.reverse()) {
-    const date = dateFormat.format(new Date(list.imported_at));
-    options.append(option(`${list.filename} · Import ${number} · ${date}`, list.id));
+  }).reverse();
+}
+
+function shotListLabel(list, number) {
+  const date = dateFormat.format(new Date(list.imported_at));
+  return `${list.filename} · Import ${number} · ${date}`;
+}
+
+function renderShotLists(selected = shotListSelect.value) {
+  const options = document.createDocumentFragment();
+  for (const { list, number } of numberedShotLists()) {
+    options.append(option(shotListLabel(list, number), list.id));
   }
   shotListSelect.replaceChildren(option("Choose an imported shot list"), options);
   shotListSelect.value = selected;
@@ -319,16 +331,41 @@ function updateShotListMapping() {
   return duplicates;
 }
 
+function applyShotListMapping(columns) {
+  for (const select of shotListMappingSelects) {
+    select.value = columns[select.name.replace(/_column$/, "")];
+  }
+}
+
+function renderPreviousShotListMappings(filename, headings) {
+  const available = new Set(headings);
+  const compatible = numberedShotLists().filter(({ list }) => {
+    if (!list.columns) return false;
+    const { shot, first_frame, last_frame } = list.columns;
+    const required = new Set([shot, first_frame, last_frame]);
+    return required.size === 3 && [...required].every((heading) => available.has(heading));
+  });
+  const suggested = compatible.find(({ list }) => list.filename === filename);
+  const choices = suggested ? [suggested, ...compatible.filter((entry) => entry !== suggested)] : compatible;
+  shotListMappingReuse.replaceChildren(option("Choose a previous import"));
+  for (const entry of choices) {
+    const label = shotListLabel(entry.list, entry.number);
+    shotListMappingReuse.append(option(entry === suggested ? `Suggested · ${label}` : label, entry.list.id));
+  }
+  byId("shot-list-mapping-reuse-field").hidden = choices.length === 0;
+  byId("shot-list-mapping-reuse-help").textContent = suggested
+    ? "The suggested mapping comes from the latest compatible import with this filename."
+    : "Choose a previous import to fill the columns below.";
+}
+
 function openShotListMapping(file, { headings, sample_rows, default_mapping }) {
   pendingShotListFile = file;
   byId("shot-list-mapping-file").textContent = file.name;
   for (const select of shotListMappingSelects) {
     select.replaceChildren(option("Choose a column"), ...headings.map((heading) => option(heading, heading)));
   }
-  if (default_mapping) {
-    const defaults = [default_mapping.shot, default_mapping.first_frame, default_mapping.last_frame];
-    shotListMappingSelects.forEach((select, index) => { select.value = defaults[index]; });
-  }
+  if (default_mapping) applyShotListMapping(default_mapping);
+  renderPreviousShotListMappings(file.name, headings);
 
   const table = byId("shot-list-sample");
   const header = element("tr");
@@ -623,7 +660,13 @@ shotListFile.addEventListener("change", () => {
   shotListFile.value = "";
   if (file && setupMode === "delivery" && !importShotListButton.disabled) inspectShotList(file);
 });
-shotListMappingForm.addEventListener("change", () => {
+shotListMappingForm.addEventListener("change", (event) => {
+  if (event.target === shotListMappingReuse) {
+    const list = shotLists.find(({ id }) => id === shotListMappingReuse.value);
+    if (list) applyShotListMapping(list.columns);
+  } else {
+    shotListMappingReuse.value = "";
+  }
   const duplicates = updateShotListMapping();
   feedback(shotListMappingFeedback, duplicates ? "Choose a different column for each field." : "", duplicates);
 });
@@ -1138,6 +1181,8 @@ function showReport(record) {
   downloadReport.hidden = false;
   downloadHtmlReport.href = `/api/runs/${encodeURIComponent(record.id)}/html`;
   downloadHtmlReport.hidden = false;
+  downloadEvidence.href = `/api/runs/${encodeURIComponent(record.id)}/evidence`;
+  downloadEvidence.hidden = false;
   loadRunInputs.hidden = false;
   highlightSavedRun();
   reportTitle.focus();

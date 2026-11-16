@@ -144,6 +144,7 @@
               <button class="button button-secondary" id="load-run-inputs" type="button" hidden>Load run inputs</button>
               <a class="button button-secondary" id="download-report" hidden>Download JSON</a>
               <a class="button button-secondary" id="download-html-report" hidden>Download HTML</a>
+              <a class="button button-secondary" id="download-evidence" hidden>Download evidence ZIP</a>
             </div>
           </div>
           <div id="report-content" class="report-content">
@@ -184,6 +185,11 @@
           <p id="shot-list-mapping-file" class="field-help"></p>
           <fieldset id="shot-list-mapping-fields" class="shot-list-mapping-fields">
             <legend class="visually-hidden">Shot data columns</legend>
+            <div class="input-group" id="shot-list-mapping-reuse-field" hidden>
+              <label class="input-label" for="shot-list-mapping-reuse">Reuse a previous mapping</label>
+              <select id="shot-list-mapping-reuse" aria-describedby="shot-list-mapping-reuse-help"></select>
+              <p class="field-help" id="shot-list-mapping-reuse-help"></p>
+            </div>
             <div class="input-group">
               <label class="input-label" for="shot-list-shot-column">Shot name column</label>
               <select id="shot-list-shot-column" name="shot_column" required autofocus></select>

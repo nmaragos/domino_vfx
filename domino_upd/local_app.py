@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .delivery import unique_object
 from .html_report import render_html
+from .run_evidence import build_evidence_bundle, json_bytes, saved_requirements
 from .run_workspace import RunWorkspace
 from .shot_lists import CSV_FIELDS, MAX_CSV_BYTES, inspect_shot_list
 from .show_requirements import IMPORTED_SHOT_FIELDS, SHOT_FIELDS
@@ -20,7 +21,7 @@ ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/batch.js": ("batch.js", "text/javascript; charset=utf-8"),
 }
-RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract))?")
+RUN_PATH = re.compile(r"/api/runs/([0-9a-f]{32})(?:/(download|html|contract|evidence))?")
 SHOT_LIST_PATH = re.compile(r"/api/shot-lists/([0-9a-f]{32})")
 MAX_REQUEST_BYTES = 16_384
 CSV_COLUMN_PARAMS = {f"{field}_column": field for field in CSV_FIELDS}
@@ -109,14 +110,16 @@ class LocalHandler(BaseHTTPRequestHandler):
                 content = render_html(record["report"]).encode("utf-8")
                 self.reply(HTTPStatus.OK, content, "text/html; charset=utf-8", filename=f"upd-{run_id}.html")
             elif export == "contract":
-                filename = f"requirements-{run_id}.json"
-                if "contract" in record:
-                    self.reply_json(HTTPStatus.OK, record["contract"], filename=filename)
-                elif "requirements_text" in record:
-                    source = record["requirements_text"].encode("utf-8")
-                    self.reply(HTTPStatus.OK, source, "application/json; charset=utf-8", filename=filename)
-                else:
+                source = saved_requirements(record)
+                if source is None:
                     raise FileNotFoundError("This run does not have saved requirements.")
+                self.reply(
+                    HTTPStatus.OK, source, "application/json; charset=utf-8",
+                    filename=f"requirements-{run_id}.json",
+                )
+            elif export == "evidence":
+                content = build_evidence_bundle(record)
+                self.reply(HTTPStatus.OK, content, "application/zip", filename=f"upd-{run_id}.zip")
             else:
                 self.reply_json(HTTPStatus.OK, record)
             return
@@ -193,8 +196,7 @@ class LocalHandler(BaseHTTPRequestHandler):
         self.reply_json(HTTPStatus.CREATED, record)
 
     def reply_json(self, status: HTTPStatus, payload: dict, *, filename: str | None = None):
-        content = json.dumps(payload, indent=2).encode("utf-8")
-        self.reply(status, content, "application/json; charset=utf-8", filename=filename)
+        self.reply(status, json_bytes(payload), "application/json; charset=utf-8", filename=filename)
 
     def reply(self, status, content, content_type, *, filename=None):
         self.send_response(status)

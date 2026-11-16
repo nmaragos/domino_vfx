@@ -11,6 +11,8 @@
 | M07 · Batch delivery review | Validate several selected shots and reopen or export their evidence | An operator can complete a mixed batch, stop after the current shot, filter results, and recover the exact requirements for a saved run. | Verified locally. Ready for owner use. |
 | M08 · Package review | Check unpacked BagIt packages in the browser | An operator can distinguish package integrity from receiver conformance and export both outcomes together. | Verified locally. Ready for owner use. |
 | M09 · Shot column mapping | Map a local production-style export to the existing shot-data workflow | An operator can choose the expected frame range columns and trace that choice in saved runs. | Verified locally. Ready for owner use. |
+| M10 · Mapping reuse | Reuse compatible CSV column choices across revisions | The operator can review an earlier mapping on a revised file and save a separately traceable import. | Verified locally. Ready for owner use. |
+| M11 · Evidence bundle | Download portable evidence from a saved run | The ZIP preserves saved reports, available requirements, source details, and verifiable file hashes. | Verified locally. Ready for owner use. |
 | Publication decision | Decide whether external specification work is justified | Review interoperability results, adopter demand, and maintenance ownership. | Deferred. |
 
 See [status](STATUS.md) for verified work and the [M01 plan](../milestones/M01-delivery-conformance/PLAN.md) for the current milestone.

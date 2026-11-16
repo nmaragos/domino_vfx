@@ -2,6 +2,7 @@ from contextlib import contextmanager
 import hashlib
 from http.client import HTTPConnection
 from importlib.util import find_spec
+from io import BytesIO
 import json
 from pathlib import Path
 import shutil
@@ -10,6 +11,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 from urllib.parse import urlencode
+from zipfile import ZipFile
 
 from domino_upd.local_app import LocalHandler, LocalServer
 from domino_upd.run_workspace import RunWorkspace
@@ -136,6 +138,21 @@ class LocalBrowserAppTests(unittest.TestCase):
                 self.assertIn(".html", headers["Content-Disposition"])
                 self.assertIn(b"payload/empty.txt", html)
                 self.assertIn(f'class="{record["report"]["status"]}"'.encode(), html)
+                status, archive, headers = self.request(server, "GET", path + "/evidence")
+                self.assertEqual((status, headers.get_content_type()), (200, "application/zip"))
+                self.assertIn(".zip", headers["Content-Disposition"])
+                with ZipFile(BytesIO(archive)) as bundle:
+                    manifest = json.loads(bundle.read("manifest.json"))
+                    self.assertEqual(manifest["run_id"], record["id"])
+                    self.assertEqual(manifest["inputs"]["contract_path"], "contract.json")
+                    self.assertEqual(bundle.read("requirements.json"), original)
+                    self.assertEqual(bundle.read("report.html"), html)
+                    self.assertEqual(json.loads(bundle.read("report.json")), record["report"])
+                    for entry in manifest["files"]:
+                        content = bundle.read(entry["name"])
+                        self.assertEqual((entry["bytes"], entry["sha256"]), (
+                            len(content), hashlib.sha256(content).hexdigest(),
+                        ))
 
     def test_invalid_or_cross_origin_request_does_not_create_a_saved_run(self):
         (self.root / "contract.json").write_text("{", encoding="utf-8")
@@ -199,6 +216,11 @@ class LocalBrowserAppTests(unittest.TestCase):
                     else b"Delivery checks begin after the package passes."
                 )
                 self.assertIn(expected, html)
+                status, archive, _ = self.request(server, "GET", path + "/evidence")
+                self.assertEqual(status, 200)
+                with ZipFile(BytesIO(archive)) as bundle:
+                    self.assertEqual(json.loads(bundle.read("report.json")), run["report"])
+                    self.assertIn(expected, bundle.read("report.html"))
 
     def test_preview_validates_shot_and_profile_fields_without_saving_a_run(self):
         with self.server() as server:
@@ -372,6 +394,8 @@ class LocalBrowserAppTests(unittest.TestCase):
                 imports.append(record)
             self.assertEqual(imports[0]["sha256"], imports[1]["sha256"])
             self.assertNotEqual(imports[0]["id"], imports[1]["id"])
+            summaries = self.request(server, "GET", "/api/shot-lists")[1]["lists"]
+            self.assertEqual([item["columns"] for item in summaries], [cut, delivery])
             for imported, last in zip(imports, (1011, 1010)):
                 inputs = {"profile_id": "sample-exr", "shot_list_id": imported["id"], "shot": "shot_020"}
                 status, result, _ = self.request(server, "POST", "/api/runs", {**inputs, "delivery_path": "sample"})
@@ -380,3 +404,9 @@ class LocalBrowserAppTests(unittest.TestCase):
                 self.assertEqual(result["shot_source"]["columns"], imported["columns"])
                 round_trip = self.request(server, "GET", f"/api/runs/{result['id']}")[1]
                 self.assertEqual(round_trip, result)
+                status, archive, _ = self.request(server, "GET", f"/api/runs/{result['id']}/evidence")
+                self.assertEqual(status, 200)
+                with ZipFile(BytesIO(archive)) as bundle:
+                    manifest = json.loads(bundle.read("manifest.json"))
+                    self.assertEqual(manifest["inputs"]["shot_source"], result["shot_source"])
+                    self.assertEqual(json.loads(bundle.read("requirements.json")), result["contract"])

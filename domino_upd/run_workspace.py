@@ -148,13 +148,16 @@ class RunWorkspace:
             if not RUN_ID.fullmatch(path.stem):
                 continue
             record = self.load_shot_list(path.stem)
-            summaries.append({
+            summary = {
                 "id": record["id"],
                 "filename": record["filename"],
                 "sha256": record["sha256"],
                 "imported_at": record["imported_at"],
                 "shot_count": len(record["shots"]),
-            })
+            }
+            if "columns" in record:
+                summary["columns"] = record["columns"]
+            summaries.append(summary)
         return sorted(summaries, key=lambda item: (item["imported_at"], item["id"]), reverse=True)
 
     def shot_source(self, identifier: object, shot: object) -> dict:

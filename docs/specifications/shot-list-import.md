@@ -14,6 +14,8 @@ shot_020,1010,1011
 
 For extra columns or different names, UPD shows a sample and asks you to choose the source columns for shot name, first delivery frame, and last delivery frame. It preselects the standard columns when all three are present. Choose three distinct columns. Other columns can remain in the source file. If it contains cut and delivery ranges, use the range your receiver expects. The [example export](../../fixtures/shots-export.csv) includes both.
 
+**Reuse mapping** lists earlier imports whose three saved headers are all present in the new file. UPD suggests the latest compatible import with the same filename. Choose a mapping to fill the three editable controls. Click **Import shot list** after reviewing the choices and sample rows.
+
 Shot names follow the [generated requirements rules](show-profile-requirements.md) and are unique within each list regardless of case. Frame numbers are non-negative whole numbers of up to eight digits. A range includes both endpoints and has at most 10,000 frames. The selected show profile's padding must fit those numbers. One import accepts up to 10,000 shots and 1 MiB. UPD rejects the whole import if a row is invalid and shows the CSV line when available.
 
 ## Saved source
