@@ -10,6 +10,12 @@ Run commands from the repository root. On first setup, create the project's Pyth
 uv venv --python 3.11
 ```
 
+## Launch Nuke or Houdini on Windows
+
+Use the [desktop DCC launcher](docs/specifications/dcc-launcher.md) to open an installed Nuke 17 or Houdini in a synthetic demo or a configured local workspace.
+
+The [Copperline visual review](artifacts/copperline-review-v1/review.html) shows actual EXR imagery, original and corrected deliveries, frame findings, and downloadable evidence. Use [the reproduction guide](docs/specifications/visual-delivery-review.md) to generate it locally. Its images are CPU reference renders; native DCC and Karma acceptance is separate.
+
 ## Open Domino UPD
 
 ```powershell

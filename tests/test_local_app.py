@@ -86,6 +86,21 @@ class LocalBrowserAppTests(unittest.TestCase):
                     self.assertEqual(headers.get_content_type(), mime)
                     self.assertTrue(body)
 
+    def test_health_identifies_the_workspace_without_creating_a_run(self):
+        from domino_upd.service_health import workspace_fingerprint
+        with self.server() as server:
+            before = set(self.root.rglob("*"))
+            status, identity, _ = self.request(server, "GET", "/api/health")
+            self.assertEqual(status, 200)
+            self.assertEqual(identity["service"], "domino-upd")
+            self.assertEqual(identity["api_version"], 1)
+            self.assertEqual(identity["workspace_fingerprint"], workspace_fingerprint(self.root))
+            self.assertNotIn(str(self.root), json.dumps(identity))
+            self.assertEqual(server.workspace.list_runs(), [])
+            self.assertEqual(set(self.root.rglob("*")), before)
+            status, _, _ = self.request(server, "GET", "/api/health", headers={"Origin": "https://other.example"})
+            self.assertEqual(status, 403)
+
     def test_browsing_lists_workspace_directories_and_json_only(self):
         (self.root / "editor.txt").touch()
         (self.root / ".internal.json").touch()
@@ -175,6 +190,33 @@ class LocalBrowserAppTests(unittest.TestCase):
             self.assertEqual(status, 403)
             self.assertEqual(self.request(server, "GET", "/api/runs", headers={"Host": "bad.invalid"})[0], 403)
             self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
+
+    @unittest.skipUnless(OPENEXR_INSTALLED, "install requirements-exr.txt")
+    def test_nuke_run_requires_matching_workspace_and_contract_pattern(self):
+        shutil.copyfile(FIXTURES / "exr/contract.json", self.root / "contract.json")
+        shutil.rmtree(self.root / "delivery")
+        shutil.copytree(FIXTURES / "exr/delivery", self.root / "delivery")
+        with self.server() as server:
+            inputs = {
+                "contract_path": "contract.json", "delivery_path": "delivery",
+                "output_pattern": "images/shot.{frame}.exr",
+                "workspace_path": str(self.root),
+            }
+            status, error, _ = self.request(
+                server, "POST", "/api/runs", {**inputs, "workspace_path": str(self.root.parent / "elsewhere")},
+            )
+            self.assertEqual(status, 400)
+            self.assertIn("workspace", error["error"])
+            self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
+
+            status, error, _ = self.request(
+                server, "POST", "/api/runs", {**inputs, "output_pattern": "images/other.{frame}.exr"},
+            )
+            self.assertEqual(status, 400)
+            self.assertEqual(self.request(server, "GET", "/api/runs")[1], {"runs": []})
+
+            status, run, _ = self.request(server, "POST", "/api/runs", inputs)
+            self.assertEqual((status, run["report"]["status"]), (201, "pass"))
 
     def test_saved_run_paths_are_limited_to_run_identifiers(self):
         with self.server() as server:

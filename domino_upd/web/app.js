@@ -1244,4 +1244,9 @@ function showReport(record) {
 updateSetup();
 loadProfiles();
 loadShotLists();
-refreshSavedRuns();
+const linkedRun = new URLSearchParams(window.location.search).get("run");
+refreshSavedRuns().then(() => {
+  if (linkedRun && /^[0-9a-f]{32}$/.test(linkedRun) && reportRequest === 0) {
+    return openSavedRun(linkedRun);
+  }
+});

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Domino UPD: delivery review in Nuke and Houdini, with actual EXR image evidence and a reproducible USD demonstration.">
+    <title>Domino UPD · Portfolio draft</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="masthead" id="top">
+      <div class="shell masthead-inner">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Domino <strong>UPD</strong></span>
+        </a>
+        <nav aria-label="Portfolio">
+          <a href="#dcc-review">DCC review</a>
+          <a href="#workflow">Workflow</a>
+          <a href="#system">Architecture</a>
+          <a class="nav-download" href="Domino-UPD.pptx" download>PowerPoint <span aria-hidden="true">↓</span></a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="shell hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">VFX pipeline · Portfolio draft</p>
+            <h1 id="page-title">Delivery checks for VFX handoffs</h1>
+            <p class="hero-description">Inspect an output where you work. Trace a delivery failure to its image, compare the receiver’s requirements with the actual file, and preserve the check for handoff.</p>
+            <a class="button-link" href="../artifacts/copperline-review-v1/review.html">Explore the visual review <span aria-hidden="true">↗</span></a>
+          </div>
+          <figure class="hero-figure">
+            <a class="hero-image dcc-hero" href="../artifacts/copperline-review-v1/original_beauty-review.png"><img src="../artifacts/copperline-review-v1/original_beauty-review.png" alt="Actual Qt delivery panel showing the Copperline image, missing frame 1015, and observed EXR header" width="1040" height="840" fetchpriority="high"></a>
+            <figcaption>Running Qt component · Offscreen capture · Synthetic CPU reference EXRs</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="shell rehearsal" id="dcc-review" aria-labelledby="dcc-title">
+        <div class="section-intro">
+          <div><p class="eyebrow">Nuke · Houdini · USD</p><h2 id="dcc-title">Make the evidence visible</h2></div>
+          <p>The shared panel lives in each Nuke Write’s properties and in Houdini’s shelf window. Launch context supplies the shot and receiver defaults. Artists see the active output, the result, and the affected frame; source configuration stays available in a folded section.</p>
+        </div>
+        <ol class="architecture" aria-label="Interface decisions">
+          <li><h3>Keep the task clear</h3><p>One primary check action, readable findings, and explicit saved-report navigation. Narrow views stack the image and findings instead of squeezing the text.</p></li>
+          <li><h3>Inspect the actual file</h3><p>Frame selection decodes the on-disk EXR and exposes its channels, size, color ID, and digest. An absent image stays absent. Current observations remain separate from saved validation.</p></li>
+          <li><h3>Challenge the result</h3><p>Copperline contains animated USD geometry and real floating-point EXRs. Beauty lacks frame 1015; Utility lacks B on frame 1016. The corrected files pass the same independent receiver contracts.</p></li>
+        </ol>
+        <p class="dcc-note">The reference images use the included CPU renderer. The USD scene has separate native render destinations. These are actual offscreen widget captures; review in installed Nuke, Houdini, and Solaris/Karma remains pending.</p>
+        <a class="button-link" href="../artifacts/copperline-review-v1/review.html">Open frames, reports, and evidence <span aria-hidden="true">↗</span></a>
+      </section>
+
+      <section class="shell rehearsal" aria-labelledby="rehearsal-title">
+        <div class="section-intro">
+          <div>
+            <p class="eyebrow">Synthetic delivery</p>
+            <h2 id="rehearsal-title">The Northline rehearsal</h2>
+          </div>
+          <p>A fictional studio sends three VFX shots for review. The receiver expects single-part scanline OpenEXR sequences with RGB channels, a 1920 × 1080 data window, the <code>lin_rec709_scene</code> color ID, and two handle frames at each end of the cut.</p>
+        </div>
+        <dl class="rehearsal-facts">
+          <div><dt>Shots</dt><dd>3</dd></div>
+          <div><dt>Expected frames</dt><dd>24</dd></div>
+          <div><dt>Initial validation</dt><dd>1 passed <span aria-hidden="true">/</span> 2 failed</dd></div>
+          <div><dt>Corrected shots</dt><dd>2 passed</dd></div>
+        </dl>
+      </section>
+
+      <section class="workflow" id="workflow" aria-labelledby="workflow-title">
+        <div class="shell">
+          <header class="section-intro workflow-intro">
+            <h2 id="workflow-title">From shot list to a verified archive</h2>
+            <ol class="chapter-links" aria-label="Workflow chapters">
+              <li><a href="#validate">Validate the batch</a></li>
+              <li><a href="#redeliver">Review the redelivery</a></li>
+              <li><a href="#verify">Verify the ZIP</a></li>
+            </ol>
+          </header>
+
+          <article class="chapter" id="validate" aria-labelledby="validate-title">
+            <div class="chapter-copy">
+              <p class="eyebrow">Batch validation</p>
+              <h3 id="validate-title">Find the exact frame that failed</h3>
+              <p>The operator selects a saved show profile and maps the Northline CSV to the shot name and delivery range. UPD generates a separate requirements contract for each shot, checks the selected batch and saves the expected and observed evidence.</p>
+            </div>
+            <figure class="video-figure">
+              <video controls playsinline preload="none" poster="media/batch.png" aria-label="Batch validation walkthrough" aria-describedby="validate-caption">
+                <source src="media/01-batch-validation.mp4" type="video/mp4">
+                <a href="media/01-batch-validation.mp4">Open the batch validation video</a>
+              </video>
+              <figcaption id="validate-caption">Load the rehearsal, run the imported shots as a batch and open both frame failures. Silent screen recording.</figcaption>
+            </figure>
+            <details class="walkthrough">
+              <summary>Read the batch walkthrough</summary>
+              <ol>
+                <li>Load the Northline rehearsal. The saved show profile supplies the EXR rules, and the mapped CSV columns supply the shot name and delivery range.</li>
+                <li>Select all three shots and start validation. The shot spanning frames 1001–1008 passes.</li>
+                <li>Open <code>NTH_010_0020</code>. The report shows frame 1018 in the required delivery range, with no file observed for that path.</li>
+                <li>Open <code>NTH_020_0010</code>. The report shows that frame 1025 has G and R, while the contract requires B, G and R.</li>
+              </ol>
+            </details>
+            <div class="frame-findings">
+              <figure class="capture">
+                <a class="capture-frame missing-frame" href="media/missing-frame.png"><img src="media/missing-frame.png" alt="Saved validation evidence identifying frame 1018 as missing" width="1440" height="1000" loading="lazy"></a>
+                <figcaption><strong>Missing tail handle</strong><span><code>NTH_010_0020</code> · frame 1018</span></figcaption>
+              </figure>
+              <figure class="capture">
+                <a class="capture-frame channel-frame" href="media/channel-mismatch.png"><img src="media/channel-mismatch.png" alt="Frame 1025 evidence comparing expected B, G and R against observed G and R" width="1440" height="1000" loading="lazy"></a>
+                <figcaption><strong>Missing blue channel</strong><span><code>NTH_020_0010</code> · frame 1025</span></figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="chapter" id="redeliver" aria-labelledby="redeliver-title">
+            <div class="chapter-copy">
+              <p class="eyebrow">Redelivery comparison</p>
+              <h3 id="redeliver-title">Retest against the same requirements</h3>
+              <p>The two corrected shots use the original CSV rows and contracts. The redelivery restores frame 1018 and the B channel on frame 1025. Both retests pass, with eight frame checks per shot.</p>
+            </div>
+            <figure class="video-figure">
+              <video controls playsinline preload="none" poster="media/comparison.png" aria-label="Redelivery comparison walkthrough" aria-describedby="redelivery-caption">
+                <source src="media/02-redelivery.mp4" type="video/mp4">
+                <a href="media/02-redelivery.mp4">Open the redelivery video</a>
+              </video>
+              <figcaption id="redelivery-caption">Load the original run’s inputs, select the corrected delivery and compare the new result with the earlier run. Silent screen recording.</figcaption>
+            </figure>
+            <details class="walkthrough">
+              <summary>Read the redelivery walkthrough</summary>
+              <ol>
+                <li>Open the original failure and load its run inputs. Choose the corrected delivery folder and validate again.</li>
+                <li>Open <strong>Compare with earlier run</strong> from the passing run and select the original failure. UPD checks that the saved requirements and check identities match before comparing the evidence.</li>
+                <li>Inspect the resolved issue. The missing tail handle and the channel mismatch each resolve in their own comparison. The original failed results stay available.</li>
+              </ol>
+            </details>
+            <p class="chapter-note">The comparison groups issues as <strong>resolved</strong>, <strong>remaining</strong> or <strong>new</strong> using the two saved reports.</p>
+          </article>
+
+          <article class="chapter" id="verify" aria-labelledby="verify-title">
+            <div class="chapter-copy">
+              <p class="eyebrow">Evidence verification</p>
+              <h3 id="verify-title">Check the handoff archive</h3>
+              <p>UPD exports saved reports, available requirements and an input and checksum manifest as a single ZIP. A reviewer can verify it in the browser and inspect the recorded delivery outcome next to the archive integrity result.</p>
+            </div>
+            <figure class="video-figure">
+              <video controls playsinline preload="none" poster="media/evidence.png" aria-label="Evidence verification walkthrough" aria-describedby="evidence-caption">
+                <source src="media/03-evidence-verification.mp4" type="video/mp4">
+                <a href="media/03-evidence-verification.mp4">Open the evidence verification video</a>
+              </video>
+              <figcaption id="evidence-caption">Export the ZIP, reopen it in Verify evidence ZIP and read its integrity and recorded validation results. Silent screen recording.</figcaption>
+            </figure>
+            <details class="walkthrough">
+              <summary>Read the evidence walkthrough</summary>
+              <ol>
+                <li>Download an evidence ZIP from a saved run. The archive includes the readable and machine-readable reports, available requirements and the manifest.</li>
+                <li>Select <strong>Verify evidence ZIP</strong> and open the archive. UPD compares file lengths and SHA-256 checksums with the manifest.</li>
+                <li>Review the archive result and the run outcome independently. An intact ZIP can preserve evidence of a failed delivery.</li>
+              </ol>
+            </details>
+            <div class="two-results">
+              <div><h4>Archive integrity</h4><p>Did the evidence files match the byte lengths and SHA-256 values listed in the manifest?</p></div>
+              <div><h4>Recorded outcome</h4><p>Did the original run pass, fail or need review under the receiver’s requirements?</p></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="shell system" id="system" aria-labelledby="system-title">
+        <div class="section-intro">
+          <h2 id="system-title">One validator behind the workflow</h2>
+          <p>The local browser app and the command line call the same Python validator. They start with a versioned receiver contract and a delivery directory, then save evidence that can be read on its own.</p>
+        </div>
+        <ol class="architecture" aria-label="Validation architecture">
+          <li><h3>Capture the requirements</h3><p>Map the CSV fields, select the show profile and generate a contract. The browser also accepts a requirements JSON file.</p></li>
+          <li><h3>Validate local files</h3><p>Check frame coverage and declared file digests. Read OpenEXR headers for dimensions, channels and the declared color ID.</p></li>
+          <li><h3>Save and compare evidence</h3><p>Store the input provenance, contract and per-check evidence. Reopen a run, compare a redelivery or export JSON, HTML and ZIP.</p></li>
+        </ol>
+        <div class="system-captures">
+          <figure class="capture">
+            <a class="capture-frame intake-frame" href="media/shot-intake.png"><img src="media/shot-intake.png" alt="Domino UPD showing the Northline show profile and shot NTH_010_0020 selected from the imported shot list with its delivery range 1011–1018" width="1050" height="850" loading="lazy"></a>
+            <figcaption><strong>Shot intake</strong><span>The operator selects a show profile and a shot from the imported CSV.</span></figcaption>
+          </figure>
+          <figure class="capture">
+            <a class="capture-frame bagit-frame" href="media/bagit.png"><img src="media/bagit.png" alt="BagIt report with passing package integrity and failed delivery conformance for a missing EXR frame" width="1440" height="1000" loading="lazy"></a>
+            <figcaption><strong>BagIt package review</strong><span>The bag passes integrity checks. The receiver’s contract still requires a missing frame.</span></figcaption>
+          </figure>
+        </div>
+        <div class="scope">
+          <section aria-labelledby="implemented-title">
+            <h3 id="implemented-title">Implemented and demonstrated</h3>
+            <dl class="scope-list">
+              <div><dt>OpenEXR</dt><dd>The validation profile checks single-part scanline EXR headers and sequence coverage.</dd></div>
+              <div><dt>BagIt</dt><dd>The browser reports package integrity and contract conformance independently.</dd></div>
+              <div><dt>OpenAssetIO</dt><dd>A command-line pilot resolves a synthetic asset version to a local delivery and records the selected version and digest.</dd></div>
+              <div><dt>Nuke and Houdini</dt><dd>Per-Write review, Solaris/USD output binding, and current-file image inspection are implemented. The redesigned host interfaces await native acceptance.</dd></div>
+            </dl>
+          </section>
+          <section aria-labelledby="research-title">
+            <h3 id="research-title">Research and future work</h3>
+            <dl class="scope-list">
+              <div><dt>VES and MovieLabs</dt><dd>VES Transfer Specifications inform receiver requirement capture. The MovieLabs Ontology for Media Creation informs the vocabulary for workflow context.</dd></div>
+              <div><dt>OCIO and AMF</dt><dd>Research references for color configuration and exchanging viewing intent. The current EXR profile checks the declared color ID in the header.</dd></div>
+              <div><dt>Studio deployment</dt><dd>Production ingest and tracker verification remain owner-led acceptance work. No production data is used in these demonstrations.</dd></div>
+            </dl>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <div><strong>Domino UPD</strong><p>Local VFX delivery validation prototype</p></div>
+        <a class="footer-link" href="Domino-UPD.pptx" download>Download the PowerPoint <span aria-hidden="true">↓</span></a>
+      </div>
+    </footer>
+  </body>
+</html>

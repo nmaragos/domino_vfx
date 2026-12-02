@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "environment_aliases": {
+    "DOMINO_UPD_PROJECT": "STUDIO_PROJECT",
+    "DOMINO_UPD_SHOT": "STUDIO_SHOT",
+    "DOMINO_UPD_TASK": "STUDIO_TASK"
+  },
+  "node_aliases": {
+    "domino_upd_project": "studio_project",
+    "domino_upd_shot": "studio_shot",
+    "domino_upd_task": "studio_task"
+  },
+  "requirements": [],
+  "output_nodes": {}
+}

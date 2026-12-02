@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<shelfDocument>
+  <toolshelf name="domino_upd" label="Domino UPD">
+    <memberTool name="domino_upd_check"/>
+    <memberTool name="domino_upd_open_demo"/>
+  </toolshelf>
+  <tool name="domino_upd_check" label="Check delivery" icon="BUTTONS_info">
+    <script scriptType="python"><![CDATA[
+import domino_upd_houdini
+domino_upd_houdini.show_panel()
+    ]]></script>
+  </tool>
+  <tool name="domino_upd_open_demo" label="Open demo scene" icon="BUTTONS_info">
+    <script scriptType="python"><![CDATA[
+import domino_upd_houdini_demo
+domino_upd_houdini_demo.open_demo_scene()
+    ]]></script>
+  </tool>
+</shelfDocument>

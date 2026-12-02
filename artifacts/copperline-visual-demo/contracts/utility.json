@@ -1,0 +1,23 @@
+{
+  "contract_version": "0.2",
+  "contract_id": "copperline-cpu-reference-utility",
+  "artifacts": [],
+  "sequences": [
+    {
+      "pattern": "images/utility.{frame}.exr",
+      "first_frame": 1011,
+      "last_frame": 1018,
+      "padding": 4,
+      "width": 768,
+      "height": 432,
+      "channels": [
+        "R",
+        "G",
+        "B",
+        "Z"
+      ],
+      "color_interop_id": "data",
+      "dependencies": []
+    }
+  ]
+}

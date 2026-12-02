@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery conformance report</title>
+<style>
+  body { background: #f7f8fa; color: #18212d; font: 1rem/1.5 system-ui, sans-serif; margin: 0; }
+  main { max-width: 84rem; margin: auto; padding: 1rem; }
+  dt { font-weight: 600; }
+  dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+  table { background: white; border-collapse: collapse; width: 100%; table-layout: fixed; }
+  caption { text-align: left; padding: .5rem 0; }
+  th, td { border: 1px solid #c8d0d8; padding: .45rem; text-align: left;
+            vertical-align: top; overflow-wrap: anywhere; }
+  th { background: #e9edf2; }
+  pre { margin: 0; white-space: pre-wrap; }
+  .pass { color: #155b38; }
+  .fail { color: #95262c; }
+  .review { color: #72500d; }
+  .muted { color: #475567; }
+</style>
+</head>
+<body>
+<main>
+<h1>Delivery conformance report</h1>
+<dl>
+<dt>Contract ID</dt><dd><code>houdini-usd-demo-utility</code></dd>
+<dt>Contract version</dt><dd><code>0.2</code></dd>
+<dt>Report version</dt><dd><code>0.2</code></dd>
+<dt>Overall status</dt><dd><strong class="pass">Pass</strong></dd>
+</dl>
+<h2>Artifacts</h2>
+<table><caption>File integrity evidence</caption><thead><tr><th scope="col">Path</th><th scope="col">Status</th><th scope="col">Code</th><th scope="col">Expected SHA-256</th><th scope="col">Observed SHA-256</th></tr></thead><tbody><tr><td><code>metadata/color.json</code></td><td><strong class="pass">Pass</strong></td><td><code>match</code></td><td><code>798b741128597be85a36e121d91ce6ce3ca92c7277c8f8a266d48407bdab84a5</code></td><td><code>798b741128597be85a36e121d91ce6ce3ca92c7277c8f8a266d48407bdab84a5</code></td></tr></tbody></table>
+<h2>Sequences</h2><section><h3><code>images/utility.{frame}.exr</code></h3><p>Status <strong class="pass">Pass</strong></p><p>Dependencies</p><ul><li><code>metadata/color.json</code></li></ul><table><caption>Frame evidence</caption><thead><tr><th scope="col">Frame</th><th scope="col">Path</th><th scope="col">Status</th><th scope="col">Code</th><th scope="col">Expected</th><th scope="col">Observed</th></tr></thead><tbody><tr><td>1001</td><td><code>images/utility.1001.exr</code></td><td><strong class="pass">Pass</strong></td><td><code>match</code></td><td><pre>{
+  &quot;channels&quot;: [
+    &quot;B&quot;,
+    &quot;G&quot;,
+    &quot;R&quot;
+  ],
+  &quot;color_interop_id&quot;: &quot;lin_rec709_scene&quot;,
+  &quot;height&quot;: 3,
+  &quot;width&quot;: 4
+}</pre></td><td><pre>{
+  &quot;channels&quot;: [
+    &quot;B&quot;,
+    &quot;G&quot;,
+    &quot;R&quot;
+  ],
+  &quot;color_interop_id&quot;: &quot;lin_rec709_scene&quot;,
+  &quot;height&quot;: 3,
+  &quot;width&quot;: 4
+}</pre></td></tr><tr><td>1002</td><td><code>images/utility.1002.exr</code></td><td><strong class="pass">Pass</strong></td><td><code>match</code></td><td><pre>{
+  &quot;channels&quot;: [
+    &quot;B&quot;,
+    &quot;G&quot;,
+    &quot;R&quot;
+  ],
+  &quot;color_interop_id&quot;: &quot;lin_rec709_scene&quot;,
+  &quot;height&quot;: 3,
+  &quot;width&quot;: 4
+}</pre></td><td><pre>{
+  &quot;channels&quot;: [
+    &quot;B&quot;,
+    &quot;G&quot;,
+    &quot;R&quot;
+  ],
+  &quot;color_interop_id&quot;: &quot;lin_rec709_scene&quot;,
+  &quot;height&quot;: 3,
+  &quot;width&quot;: 4
+}</pre></td></tr><tr><td>1003</td><td><code>images/utility.1003.exr</code></td><td><strong class="pass">Pass</strong></td><td><code>match</code></td><td><pre>{
+  &quot;channels&quot;: [
+    &quot;B&quot;,
+    &quot;G&quot;,
+    &quot;R&quot;
+  ],
+  &quot;color_interop_id&quot;: &quot;lin_rec709_scene&quot;,
+  &quot;height&quot;: 3,
+  &quot;width&quot;: 4
+}</pre></td><td><pre>{
+  &quot;channels&quot;: [
+    &quot;B&quot;,
+    &quot;G&quot;,
+    &quot;R&quot;
+  ],
+  &quot;color_interop_id&quot;: &quot;lin_rec709_scene&quot;,
+  &quot;height&quot;: 3,
+  &quot;width&quot;: 4
+}</pre></td></tr></tbody></table></section>
+
+</main>
+<section><h2>Recorded DCC source</h2><p>Source details supplied by the DCC integration. Delivery findings come from the receiver validation.</p><table><tr><th>host</th><td>houdini</td></tr><tr><th>source kind</th><td>usd_file</td></tr><tr><th>node path</th><td></td></tr><tr><th>stage source</th><td>D:\dev\domino_vfx\artifacts\houdini-usd-demo\corrected.usda</td></tr><tr><th>settings path</th><td>/Render/Settings</td></tr><tr><th>product path</th><td>/Render/Products/Utility</td></tr><tr><th>evaluated frames</th><td>3</td></tr><tr><th>output paths sha256</th><td>2a77886929c95b5d5d0ca31d174e6658f6fbeaa9b614fe78b9e1b3ea18d4b6d5</td></tr><tr><th>output override</th><td>False</td></tr></table></section></body>
+</html>

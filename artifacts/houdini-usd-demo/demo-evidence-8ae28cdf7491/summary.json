@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "native_houdini_verified": false,
+  "runs": {
+    "original_beauty": {
+      "id": "7b7d17dbc2b04a3ebd542ca8131ef25b",
+      "status": "fail"
+    },
+    "original_utility": {
+      "id": "6a0d02f8a5664f929ee0d6b1f79676dc",
+      "status": "pass"
+    },
+    "corrected_beauty": {
+      "id": "14bdf6e14b6745238d1d7b4f0b4cb582",
+      "status": "pass"
+    },
+    "corrected_utility": {
+      "id": "9c9a475ac360429d8b73b83a8577fded",
+      "status": "pass"
+    }
+  }
+}

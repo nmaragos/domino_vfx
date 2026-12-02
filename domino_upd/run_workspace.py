@@ -115,19 +115,85 @@ class RunWorkspace:
         path = "" if directory == self.root else directory.relative_to(self.root).as_posix()
         return {"path": path, "entries": entries}
 
-    def run(self, contract_path: object, delivery_path: object, *, bagit: bool = False) -> dict:
+    def run(
+        self, contract_path: object, delivery_path: object, *,
+        bagit: bool = False, output_pattern: str | None = None,
+        integration_context: dict | None = None, expected_requirements_sha256: str | None = None,
+    ) -> dict:
         contract_file = self.select(contract_path, directory=False)
         delivery_root = self.select(delivery_path, directory=True)
         raw = contract_file.read_bytes()
+        if expected_requirements_sha256 is not None and hashlib.sha256(raw).hexdigest() != expected_requirements_sha256:
+            raise ValueError("Receiver requirements changed after output preparation. Refresh and check again.")
         requirements = raw.decode("utf-8")
         contract = parse_contract_text(requirements)
+        if integration_context is not None:
+            expected_frames = sum(sequence.last_frame - sequence.first_frame + 1 for sequence in contract.sequences)
+            if integration_context["evaluated_frames"] != expected_frames:
+                raise ValueError("Houdini evaluated frame coverage does not match the receiver contract.")
+        if output_pattern is not None:
+            if contract.version != "0.2" or len(contract.sequences) != 1 or contract.sequences[0].padding != 4:
+                raise ValueError("DCC runs require one 0.2 sequence with four-digit frame padding.")
+            if Path(output_pattern) != Path(contract.sequences[0].pattern):
+                raise ValueError("The DCC output pattern must match the selected requirements.")
         validator = validate_bag_handoff if bagit else validate
         report = validator(contract, delivery_root)
         return self.record_run(report, delivery_root, {
             "contract_path": contract_file.relative_to(self.root).as_posix(),
             "requirements_text": requirements,
             "requirements_sha256": hashlib.sha256(raw).hexdigest(),
+            **({"integration_context": integration_context} if integration_context is not None else {}),
         })
+
+    def run_nuke(
+        self, contract_path: object, delivery_path: object, output_pattern: object, workspace_path: object,
+        requirements_sha256: object = None,
+    ) -> dict:
+        if not isinstance(workspace_path, str) or Path(workspace_path) != self.root:
+            raise ValueError("The Nuke workspace does not match this service workspace.")
+        if not isinstance(output_pattern, str) or not output_pattern:
+            raise ValueError("Choose a relative output pattern.")
+        if requirements_sha256 is not None and (not isinstance(requirements_sha256, str)
+                or not re.fullmatch(r"[a-f0-9]{64}", requirements_sha256)):
+            raise ValueError("Supply a SHA-256 fingerprint for receiver requirements.")
+        return self.run(contract_path, delivery_path, output_pattern=output_pattern,
+                        expected_requirements_sha256=requirements_sha256)
+
+    def run_houdini(self, contract_path, delivery_path, output_pattern, workspace_path,
+                    integration_context, requirements_sha256):
+        if not isinstance(workspace_path, str) or Path(workspace_path) != self.root:
+            raise ValueError("The Houdini workspace does not match this service workspace.")
+        fields = {"host", "source_kind", "node_path", "stage_source", "settings_path", "product_path",
+                  "evaluated_frames", "output_paths_sha256", "output_override"}
+        if not isinstance(integration_context, dict) or set(integration_context) not in (fields, fields | {"render_pass_path"}):
+            raise ValueError("Supply the evaluated Houdini output context.")
+        for key in set(integration_context) - {"evaluated_frames", "output_override"}:
+            value = integration_context[key]
+            if not isinstance(value, str) or len(value) > 4096 or any(ord(char) < 32 for char in value):
+                raise ValueError("Invalid Houdini context text.")
+        if integration_context["host"] != "houdini" or integration_context["source_kind"] not in {
+                "explicit", "usd_lop", "usd_file", "usd_rop", "studio_adapter"}:
+            raise ValueError("Unsupported Houdini output source.")
+        for key in ("settings_path", "product_path"):
+            value = integration_context[key]
+            if integration_context["source_kind"] != "explicit" and (
+                    not value.startswith("/") or not all(part.isidentifier() for part in value[1:].split("/"))):
+                raise ValueError("USD source evidence needs concrete settings and product prim paths.")
+        render_pass = integration_context.get("render_pass_path", "")
+        if render_pass and (not render_pass.startswith("/") or not all(part.isidentifier() for part in render_pass[1:].split("/"))):
+            raise ValueError("USD source evidence needs a concrete RenderPass prim path.")
+        if (type(integration_context["evaluated_frames"]) is not int
+                or not 1 <= integration_context["evaluated_frames"] <= 10_000
+                or type(integration_context["output_override"]) is not bool):
+            raise ValueError("Invalid Houdini frame evaluation details.")
+        if any(not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value)
+               for value in (requirements_sha256, integration_context["output_paths_sha256"])):
+            raise ValueError("Supply SHA-256 fingerprints for receiver requirements and output paths.")
+        if not isinstance(output_pattern, str) or not output_pattern:
+            raise ValueError("Choose a relative output pattern.")
+        return self.run(contract_path, delivery_path, output_pattern=output_pattern,
+                        integration_context=dict(integration_context),
+                        expected_requirements_sha256=requirements_sha256)
 
     def create_profile(self, fields: object) -> dict:
         identifier = uuid4().hex
@@ -277,6 +343,35 @@ class RunWorkspace:
 
     def load(self, run_id: str) -> dict:
         return load_record(self.history, run_id, "Saved run")
+
+    def frame_preview(self, run_id: str, frame: int) -> dict:
+        """Inspect a declared frame's current file; do not alter saved findings."""
+        from .visual_evidence import inspect_frame
+        if type(frame) is not int or not 0 <= frame < 10000:
+            raise ValueError("Choose one integer receiver frame.")
+        record = self.load(run_id)
+        report = record["report"]
+        matches = [item for sequence in report.get("sequences", []) for item in sequence.get("frames", [])
+                   if item.get("frame") == frame]
+        if len(matches) != 1:
+            raise ValueError("Choose a frame declared by one sequence in this saved run.")
+        item = matches[0]
+        relative = item.get("path")
+        if (not isinstance(relative, str) or not relative.lower().endswith(".exr")
+                or any(char in relative for char in ("\\", ":", "\x00"))
+                or any(not part or part.startswith(".") or part != part.rstrip(" .") for part in relative.split("/"))):
+            raise ValueError("The saved frame path is not a safe relative EXR path.")
+        delivery = self.select(record["delivery_path"], directory=True)
+        issue = check_path(delivery, relative)
+        if issue not in (None, "missing"):
+            raise ValueError("This frame is unavailable for safe local inspection.")
+        path = delivery.joinpath(*relative.split("/"))
+        if not path.resolve(strict=False).is_relative_to(self.root):
+            raise ValueError("The inspected frame resolves outside the workspace.")
+        evidence = inspect_frame(path, max_dimension=640)
+        evidence.update(frame=frame, run_id=run_id, observation="current_file", observed_at=created_now(),
+                        path=path.relative_to(self.root).as_posix(), expected=item.get("expected"), recorded=item)
+        return evidence
 
     def list_runs(self) -> list[dict]:
         summaries = []

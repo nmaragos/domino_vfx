@@ -1,8 +1,56 @@
 # Project status
 
-Updated 2026-11-16.
+Updated 2026-11-30.
 
-**Latest milestone:** [M16 Batch Summary](../milestones/M16-batch-summary/PLAN.md)
+Documentation is separated by application and audience: use the
+[DCC guide index](DCC_GUIDES.md) for Nuke and Houdini technical guides and artist/
+producer manuals. Shared browser and validation instructions remain in the common
+guides.
+
+**Latest milestone:** [M21 Visual delivery review](../milestones/M21-visual-delivery-review/PLAN.md)
+
+**M21 implemented and synthetically verified, native acceptance pending.** The shared Qt review panel is available in Nuke Write properties and Houdini's shelf window. All 249 synthetic tests pass. The Copperline review includes actual image observations, playback, expected Beauty/Utility failures, and both corrected passes. Opening its USD scene sets Houdini to its authored 24 fps and 1011–1018 playback range. Frame stepping preserves the evidence viewport and controls rather than rebuilding the panel. A separate test edits an unplanned frame/channel and confirms the ordinary validator changes its result. Deliveries longer than 40 frames use a clickable per-frame map and a scrollable finding list. Current-file observations remain separate from saved validation. New M21 runtime ZIPs match source and pass manifest/syntax checks. The Qt captures are offscreen and the reference EXRs use the CPU renderer; native desktop, the new demo shelf action, and Solaris/Karma acceptance remain pending. See the [review specification](specifications/visual-delivery-review.md) and [M21 progress](../milestones/M21-visual-delivery-review/PROGRESS.md).
+
+**M20 implemented, native acceptance pending.** The optional Windows launcher
+starts installed Nuke 17 and Houdini with a local validation service and supports
+synthetic demo workspaces, a local Studio catalog, and read-only pipeline launch
+context. The first native feedback led to fixes for Nuke's default Viewer and
+the Houdini shelf definition. Both passed focused checks. Loopback HTTP is covered
+by the passing M21 synthetic suite; native desktop acceptance remains pending for
+the current launcher. See the [launcher guide](specifications/dcc-launcher.md)
+and [M20 progress](../milestones/M20-dcc-launcher/PROGRESS.md).
+
+**Native startup incident:** the owner's first Python-Shell panel launch hung
+Houdini. That entry point constructed Qt widgets directly in the caller, contrary
+to SideFX's documented threading requirement. Current source/M19.1 defer all panel
+construction through `hdefereval.executeDeferred`. Four regression tests cover
+dispatch/coalescing/retry/headless behavior. The owner subsequently reported that
+the panel showed correctly; native acceptance of the M21 redesign remains pending.
+
+**M19 implemented, native acceptance pending:** a shelf/modeless panel, live LOP
+and explicit stage-file sources, effective USD Render controls, settings/products,
+same-stage passes, per-frame output binding, product receiver overrides, and
+retained source evidence. All 195 synthetic tests pass, including real OpenUSD
+schemas and full saved-evidence checks. See the
+[Houdini installation/demo guide](../integrations/houdini/INSTALL.md). No native
+Houdini cooking, Qt desktop behavior, renderer preset, or production deployment
+has been marked verified.
+
+**M18 implemented, acceptance pending:** reference studio-name adapters and exact
+receiver lookup, reproducible runtime packaging, offline setup checks, and an
+optional read-only local-service identity probe. All 122 synthetic tests pass. See the
+[installation guide](../integrations/nuke17/INSTALL.md) and
+[Houdini research](research/houdini-integration-options.md). The research led to
+the M19 implementation above; native host acceptance remains separate.
+
+**M17 interface revision implemented, desktop acceptance pending:** the owner chose
+a native Domino UPD tab in Write properties. It supports launcher-agnostic context,
+receiver-contract providers, per-node overrides, inline findings, and explicit
+saved-report links. All 94 synthetic automated tests pass. It replaces
+the previous dialogs; the desktop verification below applies to that original
+workflow. Use the [Nuke guide](../integrations/nuke17/README.md) for the new demo.
+The [technical guide](TECHNICAL_GUIDE.md) and [user manual](USER_MANUAL.md) describe
+the project's workflows and supported deployment scope.
 
 | State | Work |
 | --- | --- |
@@ -23,6 +71,7 @@ Updated 2026-11-16.
 | M14 verified | A corrected delivery can be compared with an earlier saved run that used the same requirements. The comparison groups resolved, remaining, and new issues. |
 | M15 verified | A successful comparison can be downloaded as standalone HTML. It includes both run outcomes and the issues in each group. |
 | M16 verified | Completed and stopped batches can be downloaded as standalone HTML, with one row for each selected shot. |
+| M17 verified | The Nuke 17.1v1 desktop menu on Windows caught missing frame 1018 and passed all eight frames on redelivery. Both results opened by saved run ID. The UI remained responsive during a delayed check, and invalid inputs and an offline service produced actionable messages. |
 
 Use the [batch walkthrough](../README.md#check-multiple-shots-together) or [BagIt sample](../README.md#check-a-bagit-package-in-the-browser) for owner review. The [M07 progress log](../milestones/M07-batch-delivery-review/PROGRESS.md) and [M08 progress log](../milestones/M08-package-review/PROGRESS.md) record the verified cases.
 
@@ -32,4 +81,4 @@ Use **Download comparison HTML** in the comparison dialog to share those results
 
 The [local operator pilot](local-pilot.md) walks through Northline in a separate workspace. [M16 progress](../milestones/M16-batch-summary/PROGRESS.md) records the batch summary checks.
 
-The synthetic pilot is verified. The owner’s workflow trial is pending. The next decision is whether to pilot the browser workflow with an owner-approved sample handoff or scope an initial Nuke or Houdini integration.
+The owner selected Nuke 17 on Windows as the first integration. Use the [Nuke test-session instructions](../integrations/nuke17/README.md) to repeat the interactive check. The [M17 progress log](../milestones/M17-nuke-write-check/PROGRESS.md) records the desktop results.

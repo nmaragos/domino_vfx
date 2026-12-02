@@ -40,4 +40,26 @@ Choose **BagIt package** for an unpacked local package and select an existing re
 
 ## Interface boundary
 
-The browser calls a local API to browse inputs, start a run, and load history. The application delegates to the existing contract reader and validator. That boundary leaves Nuke and Houdini free to use the same validation code in their own workflows later.
+`GET /api/runs/{run_id}/frame-preview?frame=N` observes one frame already declared
+in a saved run. It accepts no file-path override. The workspace confines inspection
+to unlinked local EXRs and returns current header details, SHA-256, observation time,
+and a bounded PNG derived from the pixels when supported. Missing or unsupported
+images retain an explicit inspection status. This endpoint never changes the saved
+validation or its evidence ZIP. See [visual delivery review](visual-delivery-review.md).
+
+Houdini checks use the shared DCC binding plus a receiver digest and evaluated
+USD source context. The service rejects a changed receiver or incomplete frame
+coverage before saving. Source selection is retained in saved records, standalone
+HTML, and evidence manifests. See [Houdini USD checking](houdini-usd-check.md).
+
+`GET /api/health` provides read-only service identity, protocol capability, and a
+workspace fingerprint for deployment diagnostics. It does not list deliveries or
+create a saved run. See [studio onboarding](studio-onboarding.md) for the response
+and opt-in probe behavior.
+
+The Nuke properties tab resolves launcher or node context separately from receiver
+requirements, then submits the same saved-run request. See the [Nuke context and
+properties specification](nuke-check-context.md) for source precedence, per-node
+overrides, custom outputs, and result invalidation.
+
+The browser calls a local API to browse inputs, start a run, and load history. The application delegates to the existing contract reader and validator. The [Nuke prototype](../../integrations/nuke17/README.md) uses the same saved-run endpoint. When the request includes a Write output pattern, the service checks the workspace identity and matches the pattern against the same parsed receiver contract used for validation. The browser can open an existing result directly from a local URL containing its run ID.

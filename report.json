@@ -1,0 +1,104 @@
+{
+  "report_version": "0.2",
+  "contract_version": "0.2",
+  "contract_id": "m01-synthetic-exr",
+  "status": "pass",
+  "artifacts": [
+    {
+      "path": "metadata/color.json",
+      "status": "pass",
+      "code": "match",
+      "expected_sha256": "798b741128597be85a36e121d91ce6ce3ca92c7277c8f8a266d48407bdab84a5",
+      "observed_sha256": "798b741128597be85a36e121d91ce6ce3ca92c7277c8f8a266d48407bdab84a5"
+    }
+  ],
+  "sequences": [
+    {
+      "pattern": "images/shot.{frame}.exr",
+      "status": "pass",
+      "dependencies": [
+        "metadata/color.json"
+      ],
+      "frames": [
+        {
+          "frame": 1001,
+          "path": "images/shot.1001.exr",
+          "status": "pass",
+          "code": "match",
+          "expected": {
+            "width": 4,
+            "height": 3,
+            "channels": [
+              "B",
+              "G",
+              "R"
+            ],
+            "color_interop_id": "lin_rec709_scene"
+          },
+          "observed": {
+            "width": 4,
+            "height": 3,
+            "channels": [
+              "B",
+              "G",
+              "R"
+            ],
+            "color_interop_id": "lin_rec709_scene"
+          }
+        },
+        {
+          "frame": 1002,
+          "path": "images/shot.1002.exr",
+          "status": "pass",
+          "code": "match",
+          "expected": {
+            "width": 4,
+            "height": 3,
+            "channels": [
+              "B",
+              "G",
+              "R"
+            ],
+            "color_interop_id": "lin_rec709_scene"
+          },
+          "observed": {
+            "width": 4,
+            "height": 3,
+            "channels": [
+              "B",
+              "G",
+              "R"
+            ],
+            "color_interop_id": "lin_rec709_scene"
+          }
+        },
+        {
+          "frame": 1003,
+          "path": "images/shot.1003.exr",
+          "status": "pass",
+          "code": "match",
+          "expected": {
+            "width": 4,
+            "height": 3,
+            "channels": [
+              "B",
+              "G",
+              "R"
+            ],
+            "color_interop_id": "lin_rec709_scene"
+          },
+          "observed": {
+            "width": 4,
+            "height": 3,
+            "channels": [
+              "B",
+              "G",
+              "R"
+            ],
+            "color_interop_id": "lin_rec709_scene"
+          }
+        }
+      ]
+    }
+  ]
+}

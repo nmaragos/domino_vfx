@@ -1,0 +1,18 @@
+{
+  "contract_version": "0.2",
+  "contract_id": "NTH_010_0020.1011-1018",
+  "artifacts": [],
+  "sequences": [
+    {
+      "pattern": "images/NTH_010_0020.{frame}.exr",
+      "first_frame": 1011,
+      "last_frame": 1018,
+      "padding": 4,
+      "width": 1920,
+      "height": 1080,
+      "channels": ["R", "G", "B"],
+      "color_interop_id": "lin_rec709_scene",
+      "dependencies": []
+    }
+  ]
+}

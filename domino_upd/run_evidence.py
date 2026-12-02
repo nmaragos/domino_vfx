@@ -1,6 +1,7 @@
 """Download the evidence already stored for a browser validation run."""
 
 import hashlib
+from html import escape
 from io import BytesIO
 import json
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -20,18 +21,31 @@ def saved_requirements(record: dict) -> bytes | None:
     return None
 
 
+def render_run_html(record: dict) -> str:
+    content = render_html(record["report"])
+    context = record.get("integration_context")
+    if not context:
+        return content
+    rows = "".join(f"<tr><th>{escape(key.replace('_', ' '))}</th><td>{escape(str(value))}</td></tr>"
+                   for key, value in context.items())
+    section = ("<section><h2>Recorded DCC source</h2>"
+               "<p>Source details supplied by the DCC integration. Delivery findings come from the receiver validation.</p>"
+               f"<table>{rows}</table></section>")
+    return content.replace("</body>", section + "</body>")
+
+
 def build_evidence_bundle(record: dict) -> bytes:
     report = record["report"]
     files = {
         "report.json": json_bytes(report),
-        "report.html": render_html(report).encode("utf-8"),
+        "report.html": render_run_html(record).encode("utf-8"),
     }
     requirements = saved_requirements(record)
     if requirements is not None:
         files["requirements.json"] = requirements
     inputs = {
         key: record[key]
-        for key in ("contract_path", "delivery_path", "profile_id", "profile_name", "shot", "shot_source")
+        for key in ("contract_path", "delivery_path", "profile_id", "profile_name", "shot", "shot_source", "integration_context")
         if key in record
     }
     manifest = {

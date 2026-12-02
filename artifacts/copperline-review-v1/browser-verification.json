@@ -1,0 +1,58 @@
+{
+  "renderer": "Qt WebEngine / Chromium, offscreen",
+  "states": [
+    {
+      "delivery": "original",
+      "product": "beauty",
+      "outcome": "Delivery needs attention",
+      "counts": "7 / 8 frames passed \u00b7 1 finding",
+      "findings": "Frame 1015 \u00b7 file missing",
+      "header": "768 \u00d7 432 \u00b7 B G R \u00b7 lin_rec709_scene",
+      "digest": "f211fe78404a259291042ada5cf213355b6c36e0aaa19e72d30f8f0881279df8",
+      "image": true,
+      "frameCount": 8,
+      "overflow": false
+    },
+    {
+      "delivery": "original",
+      "product": "utility",
+      "outcome": "Delivery needs attention",
+      "counts": "7 / 8 frames passed \u00b7 1 finding",
+      "findings": "Frame 1016 \u00b7 missing channel B",
+      "header": "768 \u00d7 432 \u00b7 G R Z \u00b7 data",
+      "digest": "4f28738fbf2e8dbf81f035b75bf2499f9814808d64dfe7b42985c451668cbaa2",
+      "image": true,
+      "frameCount": 8,
+      "overflow": false
+    },
+    {
+      "delivery": "corrected",
+      "product": "beauty",
+      "outcome": "Technical checks passed",
+      "counts": "8 / 8 frames passed \u00b7 0 findings",
+      "findings": "No receiver-conformance findings.",
+      "header": "768 \u00d7 432 \u00b7 B G R \u00b7 lin_rec709_scene",
+      "digest": "f211fe78404a259291042ada5cf213355b6c36e0aaa19e72d30f8f0881279df8",
+      "image": true,
+      "frameCount": 8,
+      "overflow": false
+    },
+    {
+      "delivery": "corrected",
+      "product": "utility",
+      "outcome": "Technical checks passed",
+      "counts": "8 / 8 frames passed \u00b7 0 findings",
+      "findings": "No receiver-conformance findings.",
+      "header": "768 \u00d7 432 \u00b7 B G R Z \u00b7 data",
+      "digest": "39714d953ad76298d622f9a53e2a1aade5efbdc8d88735e2e25456e6719b60ab",
+      "image": true,
+      "frameCount": 8,
+      "overflow": false
+    }
+  ],
+  "missing_frame_click": "passed",
+  "same_frame_redelivery": "passed",
+  "playback": "passed",
+  "compact_overflow": false,
+  "javascript_errors": []
+}

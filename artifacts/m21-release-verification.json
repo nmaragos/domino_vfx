@@ -1,0 +1,16 @@
+{
+  "nuke": {
+    "sha256": "c4c4f99d0c3d8578a7125479876db652286e71035f2947db56d1eb0c54fc1740",
+    "members": 14,
+    "manifest": "passed",
+    "source_match": true,
+    "syntax": "passed"
+  },
+  "houdini": {
+    "sha256": "cef7e8e944283f9269b9bcc77eb9209b03f1789e1bc21a3d7b724229df0f9479",
+    "members": 11,
+    "manifest": "passed",
+    "source_match": true,
+    "syntax": "passed"
+  }
+}

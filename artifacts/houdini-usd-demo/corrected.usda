@@ -1,0 +1,42 @@
+#usda 1.0
+(
+    endTimeCode = 1003
+    renderSettingsPrimPath = "/Render/Settings"
+    startTimeCode = 1001
+)
+
+def "Render"
+{
+    def RenderSettings "Settings"
+    {
+        rel products = [
+            </Render/Products/Beauty>,
+            </Render/Products/Utility>,
+        ]
+        uniform int2 resolution = (4, 3)
+    }
+
+    def "Products"
+    {
+        def RenderProduct "Beauty"
+        {
+            token productName.timeSamples = {
+                1001: "D:/dev/domino_vfx/artifacts/houdini-usd-demo/redelivery/images/beauty.1001.exr",
+                1002: "D:/dev/domino_vfx/artifacts/houdini-usd-demo/redelivery/images/beauty.1002.exr",
+                1003: "D:/dev/domino_vfx/artifacts/houdini-usd-demo/redelivery/images/beauty.1003.exr",
+            }
+            uniform token productType = "raster"
+        }
+
+        def RenderProduct "Utility"
+        {
+            token productName.timeSamples = {
+                1001: "D:/dev/domino_vfx/artifacts/houdini-usd-demo/redelivery/images/utility.1001.exr",
+                1002: "D:/dev/domino_vfx/artifacts/houdini-usd-demo/redelivery/images/utility.1002.exr",
+                1003: "D:/dev/domino_vfx/artifacts/houdini-usd-demo/redelivery/images/utility.1003.exr",
+            }
+            uniform token productType = "raster"
+        }
+    }
+}
+

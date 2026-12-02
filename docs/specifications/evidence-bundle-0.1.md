@@ -1,5 +1,11 @@
 # Evidence bundle 0.1
 
+Houdini saved runs may additionally retain `integration_context` in manifest
+inputs: the client-selected settings/product/pass, source kind, evaluated frame
+count, receiver association, and output-path fingerprint. The bundled HTML also
+shows this recorded source. Delivery report JSON remains the ordinary conformance
+report. Source context is client-supplied and is not proof of a render invocation.
+
 Choose **Download evidence ZIP** on a saved browser run. The ZIP is built from the saved result and its recorded inputs. Its contents reflect the run even when the delivery folder or source files have since changed.
 
 | File | Contents |

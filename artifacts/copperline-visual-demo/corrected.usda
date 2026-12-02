@@ -1,0 +1,62 @@
+#usda 1.0
+(
+    defaultPrim = "Copperline"
+    endTimeCode = 1018
+    framesPerSecond = 24
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/Settings"
+    startTimeCode = 1011
+    subLayers = [
+        @scene.usda@
+    ]
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+over "Render"
+{
+    over "Products"
+    {
+        over "Beauty" (
+            doc = "Binding to CPU reference evidence. Render scene.usda for native output."
+        )
+        {
+            rel orderedVars = </Render/Vars/C>
+            token productName = "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1011.exr"
+            token productName.timeSamples = {
+                1011: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1011.exr",
+                1012: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1012.exr",
+                1013: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1013.exr",
+                1014: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1014.exr",
+                1015: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1015.exr",
+                1016: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1016.exr",
+                1017: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1017.exr",
+                1018: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/beauty.1018.exr",
+            }
+            uniform token productType = "raster"
+        }
+
+        over "Utility" (
+            doc = "Binding to CPU reference evidence. Render scene.usda for native output."
+        )
+        {
+            rel orderedVars = [
+                </Render/Vars/N>,
+                </Render/Vars/Z>,
+            ]
+            token productName = "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1011.exr"
+            token productName.timeSamples = {
+                1011: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1011.exr",
+                1012: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1012.exr",
+                1013: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1013.exr",
+                1014: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1014.exr",
+                1015: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1015.exr",
+                1016: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1016.exr",
+                1017: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1017.exr",
+                1018: "D:/dev/domino_vfx/artifacts/copperline-visual-demo/redelivery/images/utility.1018.exr",
+            }
+            uniform token productType = "raster"
+        }
+    }
+}
+

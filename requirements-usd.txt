@@ -1,0 +1,2 @@
+# Optional standalone USD tests. Houdini supplies its own USD Python bindings.
+usd-core==26.11

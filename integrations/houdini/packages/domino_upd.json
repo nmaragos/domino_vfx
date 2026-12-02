@@ -1,0 +1,8 @@
+{
+  "enable": true,
+  "load_package_once": true,
+  "env": [
+    {"PYTHONPATH": {"method": "append", "value": "$DOMINO_UPD_HOUDINI"}}
+  ],
+  "hpath": "$DOMINO_UPD_HOUDINI"
+}

@@ -1,0 +1,254 @@
+<!-- THROWAWAY UI PROTOTYPE. Three Nuke panel layouts; synthetic Northline data only.
+     Question: which layout makes select Write > Check > result easiest to understand?
+     No validation, filesystem picker, node mutation, backend, or persistent settings.
+     The host supplies variant navigation; ?variant=Dock|Inspector|Write may select
+     the initial layout in a standalone preview. Rewrite the chosen design for Qt. -->
+<div id="nuke-check-prototype">
+  <div class="preview-toolbar">
+    <span>NUKE CHECK · DESIGN PROTOTYPE</span>
+    <label>Preview state
+      <select id="nuke-preview-state" aria-label="Preview state">
+        <option value="ready">Ready</option>
+        <option value="setup">Needs setup</option>
+        <option value="failed">Missing frame</option>
+        <option value="passed">Passed redelivery</option>
+        <option value="offline">Service unavailable</option>
+      </select>
+    </label>
+  </div>
+  <div class="viz-carousel viz-dotted-background" aria-label="Nuke check panel designs">
+    <section data-variant="Dock" aria-label="Docked check panel">
+      <div class="preview-stage">
+        <div class="nuke-panel dock" data-layout="Dock" aria-label="Docked check panel">
+          <header class="dock-tabs"><span class="inactive-tab">Properties</span><span class="active-tab">Domino UPD</span><span class="tab-close" aria-hidden="true">×</span></header>
+          <div class="panel-content">
+            <div class="selection-line"><span class="node-mark" aria-hidden="true"></span><strong>Write_Delivery</strong><span class="tag">Selected Write</span></div>
+            <div class="context-line"><span>NORTHLINE</span><span>/</span><span>NTH_010_0020</span><span>/</span><span>Comp</span></div>
+            <div class="output-line" data-output>NTH_010_0020.####.exr</div>
+            <div class="contract-row"><div><span class="field-label">Receiver requirements</span><strong data-contract>Northline · Final comp</strong><span class="field-source" data-source>Receiver contract · resolved for this shot</span></div><button class="quiet-button" data-action="change">Change…</button></div>
+            <div class="override-editor" hidden></div>
+            <div class="result-area" aria-live="polite"><div class="result-heading"><span class="status-mark" aria-hidden="true"></span><strong data-status>Ready to check</strong></div><p data-message>Check the rendered files against the receiver requirements.</p><div class="finding" hidden></div></div>
+            <div class="footer-actions"><button class="primary-button" data-action="check">Check</button><button class="secondary-button report-button" data-action="report" hidden>View full report ↗</button></div>
+            <details class="context-details"><summary>Context &amp; requirements</summary><div class="context-body"></div></details>
+            <div class="report-preview" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section data-variant="Inspector" aria-label="Floating result inspector" hidden>
+      <div class="preview-stage">
+        <div class="nuke-panel inspector" data-layout="Inspector" aria-label="Floating result inspector">
+          <header class="window-title"><span>Domino UPD</span><span aria-hidden="true">×</span></header>
+          <div class="panel-content">
+            <div class="inspector-title"><div><strong>Write_Delivery</strong><div class="context-line">NTH_010_0020 · Comp</div></div><button class="primary-button" data-action="check">Check</button></div>
+            <div class="result-area" aria-live="polite"><div class="result-heading"><span class="status-mark" aria-hidden="true"></span><strong data-status>Ready to check</strong></div><p data-message>Check the rendered files against the receiver requirements.</p><div class="finding" hidden></div></div>
+            <button class="secondary-button report-button" data-action="report" hidden>View full report ↗</button>
+            <div class="inspector-contract"><span class="field-label">Checking against</span><div class="contract-inline"><strong data-contract>Northline · Final comp</strong><button class="quiet-button" data-action="change">Change…</button></div><span class="field-source" data-source>Receiver contract · resolved for this shot</span></div>
+            <div class="override-editor" hidden></div>
+            <details class="context-details"><summary>Context &amp; requirements</summary><div class="context-body"></div></details>
+            <div class="report-preview" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section data-variant="Write" aria-label="Check inside Write properties" hidden>
+      <div class="preview-stage">
+        <div class="nuke-panel write-properties" data-layout="Write" aria-label="Check inside Write properties">
+          <header class="window-title"><span><span class="node-mark" aria-hidden="true"></span> Write_Delivery</span><span aria-hidden="true">×</span></header>
+          <div class="properties-tabs"><span>Write</span><strong>Domino UPD</strong><span>Node</span></div>
+          <div class="panel-content">
+            <div class="knob-row"><span class="field-label">Shot</span><span>NTH_010_0020 <span class="field-source inline-source">· launch context</span></span></div>
+            <div class="knob-row"><span class="field-label">Requirements</span><div><div class="contract-inline"><strong data-contract>Northline · Final comp</strong><button class="quiet-button" data-action="change">Change…</button></div><span class="field-source" data-source>Receiver contract · resolved for this shot</span></div></div>
+            <div class="override-editor" hidden></div>
+            <div class="knob-row check-row"><span></span><button class="primary-button" data-action="check">Check delivery</button></div>
+            <div class="result-area" aria-live="polite"><div class="result-heading"><span class="status-mark" aria-hidden="true"></span><strong data-status>Ready to check</strong></div><p data-message>Check the rendered files against the receiver requirements.</p><div class="finding" hidden></div></div>
+            <button class="secondary-button report-button" data-action="report" hidden>View full report ↗</button>
+            <details class="context-details"><summary>Context &amp; requirements</summary><div class="context-body"></div></details>
+            <div class="report-preview" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="prototype-state" aria-live="polite"></div>
+</div>
+<style>
+  #nuke-check-prototype { color-scheme:light dark; }
+  #nuke-check-prototype .preview-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:0 0 12px; font:12px system-ui,sans-serif; }
+  #nuke-check-prototype .preview-toolbar>span { letter-spacing:.06em; }
+  #nuke-check-prototype .preview-toolbar label { display:flex; align-items:center; gap:8px; }
+  #nuke-check-prototype .preview-toolbar select { background:light-dark(#f1f1f1,#303030); color:light-dark(#292929,#ddd); border:1px solid light-dark(#c6c6c6,#555); border-radius:3px; padding:6px 9px; font:inherit; }
+  #nuke-check-prototype .preview-stage { min-height:630px; display:flex; justify-content:center; align-items:flex-start; padding:26px 16px; box-sizing:border-box; }
+  #nuke-check-prototype .nuke-panel { --panel:light-dark(#e7e7e7,#303030); --raised:light-dark(#f4f4f4,#3c3c3c); --well:light-dark(#dcdcdc,#292929); --edge:light-dark(#bbb,#484848); --ink:light-dark(#292929,#ddd); --soft:light-dark(#555,#b7b7b7); --action:light-dark(#c7c7c7,#505050); --warn:light-dark(#986600,#e7bb5b); --bad:light-dark(#ab3730,#ef8e83); --good:light-dark(#367044,#92c89a); width:100%; max-width:480px; box-sizing:border-box; color:var(--ink); background:var(--panel); border:1px solid var(--edge); border-radius:3px; font:13px/1.45 'Segoe UI',Arial,sans-serif; box-shadow:0 7px 22px #0002; }
+  #nuke-check-prototype .nuke-panel strong { font-weight:500; }
+  #nuke-check-prototype .panel-content { padding:17px; }
+  #nuke-check-prototype .nuke-panel button,#nuke-check-prototype .nuke-panel input { font:inherit; }
+  #nuke-check-prototype .nuke-panel button { padding:6px 13px; border-radius:3px; border:1px solid var(--edge); color:var(--ink); background:var(--raised); cursor:default; }
+  #nuke-check-prototype .nuke-panel button:hover:not(:disabled) { background:var(--action); }
+  #nuke-check-prototype .nuke-panel button:disabled { opacity:.5; }
+  #nuke-check-prototype .nuke-panel button:focus-visible,#nuke-check-prototype select:focus-visible { outline:2px solid light-dark(#536c8c,#9cbada); outline-offset:2px; }
+  #nuke-check-prototype .nuke-panel .primary-button { background:var(--action); border-color:light-dark(#aaa,#626262); min-width:108px; }
+  #nuke-check-prototype .nuke-panel .quiet-button { background:transparent; padding:3px 8px; border-color:transparent; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+  #nuke-check-prototype .dock-tabs { display:flex; align-items:stretch; background:var(--well); border-bottom:1px solid var(--edge); }
+  #nuke-check-prototype .dock-tabs>span { padding:8px 13px; }
+  #nuke-check-prototype .active-tab { background:var(--panel); border-top:2px solid var(--warn); }
+  #nuke-check-prototype .inactive-tab { color:var(--soft); }
+  #nuke-check-prototype .tab-close { margin-left:auto; color:var(--soft); }
+  #nuke-check-prototype .selection-line,#nuke-check-prototype .context-line,#nuke-check-prototype .contract-inline,#nuke-check-prototype .footer-actions,#nuke-check-prototype .inspector-title { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  #nuke-check-prototype .node-mark { display:inline-block; width:11px; height:11px; border-radius:1px; background:var(--warn); }
+  #nuke-check-prototype .selection-line strong { flex:1; }
+  #nuke-check-prototype .tag { color:var(--soft); font-size:12px; }
+  #nuke-check-prototype .context-line { color:var(--soft); margin-top:5px; }
+  #nuke-check-prototype .output-line { margin:12px 0 17px; background:var(--well); border:1px solid var(--edge); padding:7px 9px; overflow-wrap:anywhere; font-family:Consolas,monospace; font-size:12px; }
+  #nuke-check-prototype .contract-row { display:flex; align-items:center; justify-content:space-between; gap:10px; border-top:1px solid var(--edge); padding-top:14px; }
+  #nuke-check-prototype .contract-row>div { min-width:0; }
+  #nuke-check-prototype .field-label { display:block; color:var(--soft); margin-bottom:3px; font-size:12px; }
+  #nuke-check-prototype .field-source { display:block; color:var(--soft); font-size:12px; margin-top:3px; overflow-wrap:anywhere; }
+  #nuke-check-prototype .result-area { margin:18px 0 13px; padding:13px 0 13px; border-top:1px solid var(--edge); border-bottom:1px solid var(--edge); }
+  #nuke-check-prototype .result-heading { display:flex; align-items:center; gap:8px; }
+  #nuke-check-prototype .status-mark { color:var(--soft); width:17px; text-align:center; }
+  #nuke-check-prototype .status-mark:before { content:'○'; }
+  #nuke-check-prototype .nuke-panel[data-state='failed'] .status-mark { color:var(--bad); }
+  #nuke-check-prototype .nuke-panel[data-state='failed'] .status-mark:before { content:'×'; }
+  #nuke-check-prototype .nuke-panel[data-state='passed'] .status-mark { color:var(--good); }
+  #nuke-check-prototype .nuke-panel[data-state='passed'] .status-mark:before { content:'✓'; }
+  #nuke-check-prototype .nuke-panel[data-state='setup'] .status-mark,#nuke-check-prototype .nuke-panel[data-state='offline'] .status-mark { color:var(--warn); }
+  #nuke-check-prototype .nuke-panel[data-state='setup'] .status-mark:before,#nuke-check-prototype .nuke-panel[data-state='offline'] .status-mark:before { content:'!'; }
+  #nuke-check-prototype .nuke-panel[data-state='checking'] .status-mark:before { content:'…'; }
+  #nuke-check-prototype .result-area p { margin:6px 0 0 25px; color:var(--soft); }
+  #nuke-check-prototype .finding { margin:12px 0 0 25px; padding:8px 10px; border-left:2px solid var(--bad); background:var(--well); overflow-wrap:anywhere; }
+  #nuke-check-prototype .finding span { display:block; color:var(--soft); margin-top:3px; font-size:12px; }
+  #nuke-check-prototype .context-details { margin-top:18px; color:var(--soft); font-size:12px; }
+  #nuke-check-prototype .context-details summary { padding:4px 0; }
+  #nuke-check-prototype .context-body { padding-top:8px; }
+  #nuke-check-prototype .context-body dl { margin:0; display:grid; grid-template-columns:110px minmax(0,1fr); gap:7px 12px; }
+  #nuke-check-prototype .context-body dt { color:var(--soft); }
+  #nuke-check-prototype .context-body dd { margin:0; color:var(--ink); overflow-wrap:anywhere; }
+  #nuke-check-prototype .window-title { background:var(--well); padding:7px 12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--edge); }
+  #nuke-check-prototype .inspector { max-width:415px; }
+  #nuke-check-prototype .inspector-title { justify-content:space-between; }
+  #nuke-check-prototype .inspector .result-heading { font-size:17px; }
+  #nuke-check-prototype .inspector .result-area { padding:20px 0; }
+  #nuke-check-prototype .inspector-contract { margin-top:22px; }
+  #nuke-check-prototype .contract-inline { justify-content:space-between; gap:5px; }
+  #nuke-check-prototype .properties-tabs { display:flex; gap:2px; border-bottom:1px solid var(--edge); padding:7px 10px 0; }
+  #nuke-check-prototype .properties-tabs>span,#nuke-check-prototype .properties-tabs>strong { padding:4px 10px 7px; }
+  #nuke-check-prototype .properties-tabs>strong { border-bottom:2px solid var(--warn); }
+  #nuke-check-prototype .knob-row { display:grid; grid-template-columns:95px minmax(0,1fr); gap:10px; margin-bottom:15px; align-items:start; }
+  #nuke-check-prototype .knob-row .field-label { padding-top:5px; text-align:right; }
+  #nuke-check-prototype .inline-source { display:inline; }
+  #nuke-check-prototype .check-row button { justify-self:start; }
+  #nuke-check-prototype .override-editor { background:var(--well); padding:12px; margin-top:12px; border:1px solid var(--edge); }
+  #nuke-check-prototype .override-editor label { display:block; margin-bottom:8px; }
+  #nuke-check-prototype .override-editor select { width:100%; box-sizing:border-box; background:var(--panel); color:var(--ink); border:1px solid var(--edge); padding:7px; font:inherit; margin-bottom:10px; }
+  #nuke-check-prototype .override-editor p { color:var(--soft); font-size:12px; margin:0 0 10px; }
+  #nuke-check-prototype .override-editor .editor-actions { display:flex; gap:7px; flex-wrap:wrap; }
+  #nuke-check-prototype .report-preview { background:var(--well); padding:12px; margin-top:14px; border:1px solid var(--edge); }
+  #nuke-check-prototype .report-preview p { margin:5px 0; }
+  #nuke-check-prototype .prototype-state { font:12px system-ui,sans-serif; padding-top:10px; overflow-wrap:anywhere; }
+  #nuke-check-prototype [hidden] { display:none !important; }
+  @media(max-width:480px) {
+    #nuke-check-prototype .preview-stage { padding:18px 0; min-height:760px; }
+    #nuke-check-prototype .panel-content { padding:13px; }
+    #nuke-check-prototype .knob-row { grid-template-columns:1fr; gap:3px; }
+    #nuke-check-prototype .knob-row .field-label { text-align:left; }
+    #nuke-check-prototype .contract-row { align-items:flex-start; }
+    #nuke-check-prototype .context-body dl { grid-template-columns:85px minmax(0,1fr); }
+  }
+  @media(pointer:coarse) { #nuke-check-prototype .nuke-panel button,#nuke-check-prototype .preview-toolbar select { min-height:44px; } }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('nuke-check-prototype');
+  const selector = root.querySelector('#nuke-preview-state');
+  const panels = Array.from(root.querySelectorAll('.nuke-panel'));
+  const model = { scenario:'ready', hasDefault:true, override:false, editor:false, report:false, spacing:17 };
+  let pending = null;
+  const messages = {
+    ready:['Ready to check','Check the rendered files against the receiver requirements.'],
+    setup:['Receiver requirements needed','Shot context is available. Choose receiver requirements for this Write to continue.'],
+    checking:['Checking rendered files…','You can continue working in Nuke.'],
+    failed:['Failed · missing frame 1018','7 of 8 expected frames passed.'],
+    passed:['Passed · all 8 frames','Frames 1011–1018 meet the receiver requirements.'],
+    offline:['Could not connect','Start the local Domino UPD service, then retry. No result has been received.']
+  };
+  function save() {
+    if (window.openai && window.openai.setWidgetState) window.openai.setWidgetState({modelContent:{prototype:'Nuke check panel',scenario:model.scenario,perWriteOverride:model.override},privateContent:{hasDefault:model.hasDefault,editor:model.editor,report:model.report}}).catch(()=>{});
+  }
+  function applySaved(saved) {
+    if (!saved) return;
+    const content=saved.modelContent || {};
+    const ui=saved.privateContent || {};
+    if (Object.hasOwn(messages,content.scenario) && content.scenario!=='checking') model.scenario=content.scenario;
+    if (typeof content.perWriteOverride==='boolean') model.override=content.perWriteOverride;
+    if (typeof ui.hasDefault==='boolean') model.hasDefault=ui.hasDefault;
+    model.editor=!!ui.editor; model.report=!!ui.report;
+  }
+  function render() {
+    const missing=!model.hasDefault&&!model.override;
+    const state=missing?'setup':(model.scenario==='setup'?'ready':model.scenario);
+    const complete=state==='failed'||state==='passed';
+    const [heading,message]=messages[state];
+    selector.value=model.scenario==='checking'?'ready':model.scenario;
+    for (const panel of panels) {
+      panel.dataset.state=state;
+      panel.querySelector('.panel-content').style.padding=`${model.spacing}px`;
+      panel.querySelector('[data-contract]').textContent=missing?'No matching requirements':model.override?'Northline · Final comp (selected file)':'Northline · Final comp';
+      panel.querySelector('[data-source]').textContent=missing?'No receiver contract resolved':model.override?'Per-Write override · nuke-requirements.json':'Receiver contract · resolved for this shot';
+      panel.querySelector('[data-status]').textContent=heading;
+      panel.querySelector('[data-message]').textContent=message;
+      const check=panel.querySelector('[data-action="check"]');
+      check.disabled=state==='checking';
+      check.textContent=missing?'Choose requirements…':state==='checking'?'Checking…':state==='offline'?'Retry check':complete?'Check again':panel.dataset.layout==='Write'?'Check delivery':'Check';
+      panel.querySelector('[data-action="change"]').disabled=state==='checking';
+      const finding=panel.querySelector('.finding');
+      finding.hidden=state!=='failed';
+      finding.innerHTML='Missing frame 1018<span>images/NTH_010_0020.1018.exr</span>';
+      panel.querySelector('[data-action="report"]').hidden=!complete;
+      const editor=panel.querySelector('.override-editor');
+      editor.hidden=!model.editor;
+      const context=panel.querySelector('.context-body');
+      context.innerHTML=`<dl><dt>Project / shot</dt><dd>NORTHLINE / NTH_010_0020</dd><dt>Context source</dt><dd>Launch environment (sample)</dd><dt>Output source</dt><dd>Selected Write node</dd><dt>Output folder</dt><dd>fixtures/rehearsal/${state==='passed'?'redelivery':'delivery'}/images</dd><dt>Requirements</dt><dd>${missing?'Not supplied':model.override?'Per-Write selection':'Receiver contract resolver (sample)'}</dd><dt>Expected frames</dt><dd>${missing?'Unknown until requirements are selected':'1011–1018 · from receiver contract'}</dd></dl>`;
+      const report=panel.querySelector('.report-preview');
+      report.hidden=!model.report||!complete;
+      report.innerHTML=`<strong>Full report preview</strong><p>${heading}</p><p>Requirements: Northline · Final comp<br>Expected: 1011–1018 · 1920 × 1080 · RGB<br>Declared color: lin_rec709_scene</p><p>In Nuke, this action opens the saved browser report.</p>`;
+    }
+    root.querySelector('.prototype-state').textContent=`Synthetic preview · ${state==='checking'?'Checking':selector.options[selector.selectedIndex].text} · ${missing?'Requirements missing':model.override?'Per-Write override':'Resolved receiver contract'} · No live validation`;
+  }
+  for (const panel of panels) {
+    panel.querySelector('.override-editor').innerHTML='<label>Receiver requirements for Write_Delivery</label><select aria-label="Sample receiver requirements"><option>Northline · Final comp — nuke-requirements.json</option></select><p>Prototype: sample file only. The real panel will offer a file picker.</p><div class="editor-actions"><button class="primary-button" data-action="use">Use for this Write</button><button class="secondary-button" data-action="reset">Use resolved default</button><button class="quiet-button" data-action="cancel">Cancel</button></div>';
+  }
+  selector.addEventListener('change',()=>{clearTimeout(pending); model.scenario=selector.value; model.hasDefault=model.scenario!=='setup'; model.override=false; model.editor=false; model.report=false; render(); save();});
+  root.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-action]');
+    if (!button || button.disabled) return;
+    const action=button.dataset.action;
+    if(action==='change') model.editor=!model.editor;
+    if(action==='cancel') model.editor=false;
+    if(action==='use') { model.override=true; model.editor=false; model.report=false; if(model.scenario==='setup') model.scenario='ready'; }
+    if(action==='reset') { model.override=false; model.editor=false; model.report=false; if(!model.hasDefault) model.scenario='setup'; }
+    if(action==='report') model.report=!model.report;
+    if(action==='check') {
+      if(!model.hasDefault&&!model.override) model.editor=true;
+      else {
+        const target=model.scenario==='passed'?'passed':'failed';
+        model.scenario='checking'; model.editor=false; model.report=false;
+        clearTimeout(pending);
+        pending=setTimeout(()=>{model.scenario=target; render(); save();},1000);
+      }
+    }
+    render(); save();
+  });
+  const initialVariant=new URLSearchParams(window.location.search).get('variant');
+  if(['Dock','Inspector','Write'].includes(initialVariant)) {
+    for(const section of root.querySelectorAll('[data-variant]')) section.hidden=section.dataset.variant!==initialVariant;
+  }
+  applySaved(window.openai && window.openai.widgetState);
+  window.addEventListener('openai:set_globals',event=>{if(event.detail && event.detail.globals && event.detail.globals.widgetState){clearTimeout(pending); applySaved(event.detail.globals.widgetState); render();}});
+  render();
+  if(globalThis.Tweak) {
+    const tweak=new Tweak({container:root,onChange:render});
+    tweak.addSlider(model,'spacing',{label:'Panel spacing',min:10,max:22,unit:'px'});
+  }
+})();
+</script>

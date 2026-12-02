@@ -19,6 +19,22 @@
 | M15 · Comparison export | Download a standalone HTML comparison | Open the summary offline and trace each issue to the two saved runs. | Verified locally. Ready for owner use. |
 | M16 · Batch summary | Download one offline summary for the selected shots | Review a completed and stopped batch, including request errors, unstarted shots, and saved run IDs. | Verified locally. Ready for owner use. |
 | Local operator pilot | Run the delivery, repair, and evidence workflow in a fresh workspace | Verify that exports open offline and saved results can be reopened after a restart. | Verified with Northline. Owner trial pending. |
+| M17 · Nuke Write check | Validate one selected Nuke Write sequence against a receiver contract | Check the Northline failure and repair, then open the exact saved result in the browser. | Original desktop workflow verified. Native Write properties revision implemented with synthetic checks; revised desktop acceptance pending. |
 | Publication decision | Decide whether external specification work is justified | Review interoperability results, adopter demand, and maintenance ownership. | Deferred. |
 
 See [status](STATUS.md) for the latest milestone and its verification results.
+
+M20 [Windows DCC launcher](../milestones/M20-dcc-launcher/PLAN.md) provides a
+desktop launcher with synthetic demos, local catalog selection, and read-only
+context from a calling pipeline. Native acceptance is pending.
+
+M19 [Houdini USD delivery check](../milestones/M19-houdini-usd/PLAN.md) implements
+the shelf/panel workflow, composed USD settings/products/passes, exact per-frame
+binding and saved source evidence. Standalone OpenUSD and synthetic regression
+checks pass; native Houdini and renderer acceptance remain pending.
+
+M18 [Studio onboarding pilot](../milestones/M18-studio-onboarding/PLAN.md) implements
+dedicated Nuke configuration, reference studio aliases and receiver mappings,
+runtime packaging, and read-only setup diagnostics. Local synthetic verification
+and native desktop acceptance are recorded separately. The accompanying Houdini
+investigation informed the bounded M19 implementation; native acceptance remains pending.

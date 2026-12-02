@@ -1,0 +1,2 @@
+# Offscreen UI previews/tests only. DCCs use their own embedded Qt bindings.
+PySide6==6.12.0
